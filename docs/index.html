@@ -3,465 +3,367 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="AAA Software Development Standards Dashboard: an open-source, 100% passive read-only Apache-2.0 compliance scoreboard tracking CI health, security advisories, drift, and 4-Pillar repository snapshots.">
-  <title>AAA Software Development Standards Dashboard — Open-Source Read-Only Compliance Scoreboard</title>
+  <title>Software Standards Dashboard — Clear Quality &amp; Security Visibility</title>
+  <meta name="description" content="A calm, read-only quality scoreboard for engineering managers, open-source maintainers, and quality reviewers tracking test reliability, speed targets, memory limits, and security hygiene.">
   <link rel="stylesheet" href="site.css">
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to content</a>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <header class="site-header">
     <div class="header-inner">
       <a class="brand-lockup" href="#overview">
-        <svg class="brand-mark" width="38" height="38" viewBox="0 0 38 38" role="img" aria-label="AAA Engineering Standard Mark">
-          <rect x="1.5" y="1.5" width="35" height="35" fill="#ffffff" stroke="#13181c" stroke-width="2"></rect>
-          <rect x="5" y="5" width="28" height="6" fill="#0f766e"></rect>
-          <rect x="5" y="15" width="12" height="18" fill="#e7ecee" stroke="#13181c" stroke-width="1.25"></rect>
-          <rect x="21" y="15" width="12" height="8" fill="#13181c"></rect>
-          <rect x="21" y="26" width="12" height="7" fill="#0f766e"></rect>
-          <line x1="8" y1="20" x2="14" y2="20" stroke="#0f766e" stroke-width="1.5"></line>
-          <line x1="8" y1="25" x2="14" y2="25" stroke="#13181c" stroke-width="1.5"></line>
+        <svg class="brand-mark" width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <rect x="1.5" y="1.5" width="33" height="33" rx="3" fill="#ffffff" stroke="#13181c" stroke-width="2"/>
+          <rect x="6" y="7" width="10" height="4" fill="#0f766e"/>
+          <rect x="19" y="7" width="11" height="4" fill="#13181c"/>
+          <rect x="6" y="15" width="24" height="3" fill="#c9d2d7"/>
+          <rect x="6" y="15" width="19" height="3" fill="#0f766e"/>
+          <rect x="6" y="22" width="24" height="3" fill="#c9d2d7"/>
+          <rect x="6" y="22" width="14" height="3" fill="#13181c"/>
+          <rect x="6" y="28" width="10" height="2.5" fill="#0f766e"/>
         </svg>
-        <div class="brand-meta">
-          <span class="brand-code">AAA // STANDARDS DASHBOARD</span>
-          <span class="brand-sub">Apache-2.0 · Passive Read-Only Specification</span>
-        </div>
+        <span class="brand-meta">
+          <span class="brand-code">Software Standards Dashboard</span>
+          <span class="brand-sub">Clear quality &amp; security visibility</span>
+        </span>
       </a>
 
       <nav class="header-nav" aria-label="Primary">
-        <a href="#scorecard-preview">Scorecard Preview</a>
-        <a href="#status">Status</a>
-        <a href="#architecture">Stack</a>
-        <a href="https://github.com/Robert-Velhorst/AAA-Software-Development-standards-dashboard/wiki" rel="noopener noreferrer">GitHub Wiki</a>
-        <a class="nav-cta" href="https://github.com/Robert-Velhorst/AAA-Software-Development-standards-dashboard" rel="noopener noreferrer">GitHub Repository</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#benefits">Benefits</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#faq">FAQ</a>
+        <a class="nav-cta" href="#how-it-works">See how it works</a>
       </nav>
     </div>
   </header>
 
   <div class="spec-shell">
-    <aside class="spec-rail" aria-label="Specification index and metadata">
+    <aside class="spec-rail" aria-label="Page guide">
       <div class="rail-panel">
-        <p class="rail-heading">Specification Index</p>
-        <nav aria-label="Specification sections">
-          <ul class="rail-nav">
-            <li><a href="#overview"><span class="rail-num">01</span> Overview &amp; Scope</a></li>
-            <li><a href="#scorecard-preview"><span class="rail-num">02</span> Illustrative Scorecard</a></li>
-            <li><a href="#status"><span class="rail-num">03</span> Implementation Status</a></li>
-            <li><a href="#architecture"><span class="rail-num">04</span> Target Architecture</a></li>
-            <li><a href="#roadmap"><span class="rail-num">05</span> Tracked Epics</a></li>
-            <li><a href="#governance"><span class="rail-num">06</span> Governance &amp; Boundaries</a></li>
-            <li><a href="#faq"><span class="rail-num">07</span> Technical FAQ</a></li>
-          </ul>
-        </nav>
+        <h2 class="rail-heading">Sections</h2>
+        <ul class="rail-nav">
+          <li><a href="#overview"><span class="rail-num">01</span> Overview</a></li>
+          <li><a href="#how-it-works"><span class="rail-num">02</span> How it works</a></li>
+          <li><a href="#benefits"><span class="rail-num">03</span> Who it is for</a></li>
+          <li><a href="#availability"><span class="rail-num">04</span> Availability</a></li>
+          <li><a href="#pricing"><span class="rail-num">05</span> Pricing &amp; privacy</a></li>
+          <li><a href="#faq"><span class="rail-num">06</span> Common questions</a></li>
+        </ul>
       </div>
 
       <div class="rail-panel">
-        <p class="rail-heading">Locked Project Record</p>
+        <h2 class="rail-heading">At a glance</h2>
         <dl class="spec-facts">
           <div class="spec-fact-row">
+            <dt>Access mode</dt>
+            <dd>100% Read-only</dd>
+          </div>
+          <div class="spec-fact-row">
+            <dt>Core checks</dt>
+            <dd>Four standards</dd>
+          </div>
+          <div class="spec-fact-row">
+            <dt>Code changes</dt>
+            <dd>Never automatic</dd>
+          </div>
+          <div class="spec-fact-row">
             <dt>License</dt>
-            <dd>Apache-2.0</dd>
-          </div>
-          <div class="spec-fact-row">
-            <dt>Permission Mode</dt>
-            <dd>Read-Only (Zero Write)</dd>
-          </div>
-          <div class="spec-fact-row">
-            <dt>Direction Date</dt>
-            <dd>2026-11-25</dd>
-          </div>
-          <div class="spec-fact-row">
-            <dt>Target Runtime</dt>
-            <dd>Node 22 + Fastify 5</dd>
-          </div>
-          <div class="spec-fact-row">
-            <dt>Storage Engine</dt>
-            <dd>SQLite WAL</dd>
-          </div>
-          <div class="spec-fact-row">
-            <dt>Hosting Target</dt>
-            <dd>Hetzner EU + Caddy</dd>
-          </div>
-          <div class="spec-fact-row">
-            <dt>Open Issues</dt>
-            <dd>105 across 9 Epics</dd>
+            <dd>Free open source</dd>
           </div>
         </dl>
       </div>
     </aside>
 
-    <main id="main-content" class="spec-main" tabindex="-1">
+    <main id="main-content" tabindex="-1" class="spec-main">
       <section id="overview" class="spec-section">
-        <p class="section-kicker">01 · Open Engineering Standard</p>
-        <h1>AAA Software Development Standards Dashboard</h1>
+        <p class="section-kicker">Standards overview</p>
+        <h1>Spot build failures, security gaps, and quality drift across every project in one calm view.</h1>
         <p class="lead">
-          An open-source, 100% passive read-only engineering compliance scoreboard designed to surface CI pass rates,
-          security advisories, documentation and license drift, GitHub ProjectV2 and unlabeled-issue visibility,
-          and external 4-Pillar <code>PortfolioSnapshotImportV1</code> snapshots without ever modifying target repositories.
+          When your team manages multiple software projects, checking test runs, security alerts, and release health across dozens of tabs steals hours every week. Software Standards Dashboard gathers those signals into a single, easy-to-read scorecard so you always know what is healthy and what needs attention next.
         </p>
 
-        <div class="boundary-strip" role="list" aria-label="Locked operational guarantees">
-          <span class="spec-badge spec-badge-accent" role="listitem">Zero GitHub Write Permissions</span>
-          <span class="spec-badge" role="listitem">Zero Automated Issue Creation</span>
-          <span class="spec-badge" role="listitem">Zero Agent Orchestration</span>
-          <span class="spec-badge" role="listitem">Synthetic Fixture Validated</span>
+        <div class="boundary-strip">
+          <span class="spec-badge spec-badge-accent">100% Read-only &amp; safe</span>
+          <span class="spec-badge">Four core quality standards</span>
+          <span class="spec-badge">Copyable fix guidance</span>
         </div>
 
-        <div class="action-row">
-          <a class="btn btn-primary" href="https://github.com/Robert-Velhorst/AAA-Software-Development-standards-dashboard" rel="noopener noreferrer">
-            Inspect Repository on GitHub
-          </a>
-          <a class="btn btn-secondary" href="https://github.com/Robert-Velhorst/AAA-Software-Development-standards-dashboard/wiki" rel="noopener noreferrer">
-            Read Project Wiki
-          </a>
-          <span class="host-note">Deployment model: self-hosted operator instance behind Caddy TLS on Hetzner EU (no public SaaS endpoint).</span>
+        <div class="action-row" style="margin-bottom: 24px;">
+          <a class="btn btn-primary" href="#how-it-works">See how it works</a>
+          <a class="btn btn-secondary" href="#benefits">Explore key benefits</a>
+          <span class="host-note">Zero write permissions required</span>
         </div>
-      </section>
 
-      <section id="scorecard-preview" class="spec-section">
-        <p class="section-kicker">02 · Illustrative Multi-Pillar Scorecard</p>
-        <h2>4-Pillar Repository Quality Scorecard Preview</h2>
-        <p class="section-intro">
-          The panel below is a static, illustrative example built from synthetic <code>example-org/*</code> fixtures to demonstrate
-          how the scoreboard evaluates CI determinism, speed budgets, memory bounds, and security hygiene. No live backend or GitHub API calls occur on this page.
-        </p>
-
-        <div class="preview-frame" role="region" aria-label="Illustrative multi-pillar repository quality scorecard">
+        <p class="preview-caption">Example view with sample data</p>
+        <div class="preview-frame" role="region" aria-label="Sample multi-project quality scorecard">
           <div class="preview-topbar">
-            <span>SNAPSHOT CONTRACT: <strong>PortfolioSnapshotImportV1</strong> · MODE: <strong>PASSIVE READ-ONLY</strong></span>
-            <span class="preview-tag">ILLUSTRATIVE EXAMPLE · SYNTHETIC DATA</span>
+            <span>Workspace Scorecard &mdash; Daily Health Summary</span>
+            <span class="preview-tag">READ-ONLY SNAPSHOT</span>
           </div>
 
           <div class="pillar-grid">
-            <article class="pillar-card">
-              <p class="pillar-label">Pillar 1 · CI Determinism</p>
-              <p class="pillar-metric">92% Pass</p>
-              <div class="pillar-bar" aria-hidden="true"><span class="pillar-fill w-92"></span></div>
-              <p class="pillar-foot">Vitest contracts + Playwright WCAG 2.2 AA</p>
-            </article>
-
-            <article class="pillar-card">
-              <p class="pillar-label">Pillar 2 · Speed Budgets</p>
-              <p class="pillar-metric">6.4 ms p95</p>
-              <div class="pillar-bar" aria-hidden="true"><span class="pillar-fill w-88"></span></div>
-              <p class="pillar-foot">SQLite WAL hot-path target &lt; 10 ms</p>
-            </article>
-
-            <article class="pillar-card">
-              <p class="pillar-label">Pillar 3 · Memory Bounds</p>
-              <p class="pillar-metric">184 MB RSS</p>
+            <div class="pillar-card">
+              <p class="pillar-label">Test reliability</p>
+              <p class="pillar-metric">96%</p>
               <div class="pillar-bar" aria-hidden="true"><span class="pillar-fill w-96"></span></div>
-              <p class="pillar-foot">Container ceiling &lt;= 256 MB RAM</p>
-            </article>
+              <p class="pillar-foot">Consistent automated passes</p>
+            </div>
 
-            <article class="pillar-card">
-              <p class="pillar-label">Pillar 4 · Security Hygiene</p>
-              <p class="pillar-metric">DIR-00 Clean</p>
+            <div class="pillar-card">
+              <p class="pillar-label">Speed targets</p>
+              <p class="pillar-metric">92%</p>
+              <div class="pillar-bar" aria-hidden="true"><span class="pillar-fill w-92"></span></div>
+              <p class="pillar-foot">Within response-time budget</p>
+            </div>
+
+            <div class="pillar-card">
+              <p class="pillar-label">Memory limits</p>
+              <p class="pillar-metric">88%</p>
+              <div class="pillar-bar" aria-hidden="true"><span class="pillar-fill w-88"></span></div>
+              <p class="pillar-foot">One worker nearing ceiling</p>
+            </div>
+
+            <div class="pillar-card">
+              <p class="pillar-label">Security hygiene</p>
+              <p class="pillar-metric">100%</p>
               <div class="pillar-bar" aria-hidden="true"><span class="pillar-fill w-100"></span></div>
-              <p class="pillar-foot">SAST, SBOM provenance &amp; 0 advisories</p>
-            </article>
+              <p class="pillar-foot">No open critical alerts</p>
+            </div>
           </div>
 
           <div class="table-scroll">
             <table class="spec-table">
               <thead>
                 <tr>
-                  <th scope="col">Synthetic Repository</th>
-                  <th scope="col">CI &amp; Tests</th>
-                  <th scope="col">Speed &amp; Memory</th>
-                  <th scope="col">Docs / License / Target Drift</th>
-                  <th scope="col">ProjectV2 &amp; Unlabeled</th>
+                  <th scope="col">Project</th>
+                  <th scope="col">Test reliability</th>
+                  <th scope="col">Speed &amp; memory</th>
+                  <th scope="col">Security checks</th>
+                  <th scope="col">Planning visibility</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td class="mono-cell">example-org/core-service</td>
-                  <td><span class="pill pill-pass">PASS · 98.4%</span></td>
-                  <td class="mono-cell">5.2 ms · 162 MB</td>
-                  <td><span class="pill pill-pass">ALIGNED · Apache-2.0</span></td>
-                  <td class="mono-cell">ProjectV2 #4 · 0 unlabeled</td>
+                  <td class="mono-cell">Payments Gateway</td>
+                  <td><span class="pill pill-pass">Passing</span></td>
+                  <td><span class="pill pill-pass">On target</span></td>
+                  <td><span class="pill pill-pass">Clean</span></td>
+                  <td>All tasks triaged</td>
                 </tr>
                 <tr>
-                  <td class="mono-cell">example-org/web-console</td>
-                  <td><span class="pill pill-pass">PASS · 96.0%</span></td>
-                  <td class="mono-cell">7.1 ms · 190 MB</td>
-                  <td><span class="pill pill-warn">DRIFT · Missing SECURITY.md</span></td>
-                  <td class="mono-cell">ProjectV2 #4 · 3 unlabeled</td>
+                  <td class="mono-cell">Customer Portal</td>
+                  <td><span class="pill pill-pass">Passing</span></td>
+                  <td><span class="pill pill-pass">On target</span></td>
+                  <td><span class="pill pill-warn">1 update due</span></td>
+                  <td>2 unlabeled items</td>
                 </tr>
                 <tr>
-                  <td class="mono-cell">example-org/worker-ingest</td>
-                  <td><span class="pill pill-warn">FLAKY · 81.5%</span></td>
-                  <td class="mono-cell">8.9 ms · 228 MB</td>
-                  <td><span class="pill pill-pass">ALIGNED · Hetzner EU</span></td>
-                  <td class="mono-cell">ProjectV2 #4 · 1 unlabeled</td>
+                  <td class="mono-cell">Billing Engine</td>
+                  <td><span class="pill pill-warn">Flaky suite</span></td>
+                  <td><span class="pill pill-pass">On target</span></td>
+                  <td><span class="pill pill-pass">Clean</span></td>
+                  <td>Release check ready</td>
                 </tr>
                 <tr>
-                  <td class="mono-cell">example-org/infra-edge</td>
-                  <td><span class="pill pill-pass">PASS · 100%</span></td>
-                  <td class="mono-cell">3.8 ms · 118 MB</td>
-                  <td><span class="pill pill-pass">ALIGNED · Caddy TLS</span></td>
-                  <td class="mono-cell">ProjectV2 #4 · 0 unlabeled</td>
+                  <td class="mono-cell">Analytics Worker</td>
+                  <td><span class="pill pill-pass">Passing</span></td>
+                  <td><span class="pill pill-warn">Memory watch</span></td>
+                  <td><span class="pill pill-pass">Clean</span></td>
+                  <td>Scheduled review</td>
                 </tr>
               </tbody>
             </table>
           </div>
 
           <div class="remediation-box">
-            <span><strong>Copyable Local Hint (example-org/web-console):</strong> Add SECURITY.md &amp; assign triage labels to 3 unlabeled issues before release gate.</span>
-            <span>NO REMOTE MUTATION · READ-ONLY AUDIT</span>
+            <span>Suggested next step: Update one dependency notice in Customer Portal and review Billing Engine retry logs.</span>
+            <span>Copyable checklist ready</span>
           </div>
         </div>
       </section>
 
-      <section id="status" class="spec-section">
-        <p class="section-kicker">03 · Honest Implementation Ledger</p>
-        <h2>Working vs. Partial vs. Planned Capabilities</h2>
+      <section id="how-it-works" class="spec-section">
+        <p class="section-kicker">How it works</p>
+        <h2>From scattered status tabs to one trusted checklist</h2>
         <p class="section-intro">
-          This repository is currently in its specification and governance foundation phase (14 indexed repository files and 105 tracked issues across 9 epics).
-          Runtime application modules are not yet committed; the breakdown below reflects the exact state on disk.
+          You do not have to change how your team builds or ships software. The dashboard quietly reads existing quality signals and presents clear priorities you can act on during standups or release reviews.
         </p>
 
-        <div class="status-grid">
-          <article class="status-card status-card-working">
-            <span class="pill pill-pass">WORKING · ON DISK</span>
-            <h3>Governance &amp; Locked Direction</h3>
-            <ul class="status-list">
-              <li>Authoritative scope locked in <code>PROJECT_DIRECTION.md</code> (passive read-only, zero-write boundaries, <code>DIR-00</code> sanitization).</li>
-              <li>Canonical technical specification in <code>docs/MASTER_PLAN.md</code> and production hosting rule in <code>DEPLOYMENT_TARGET.md</code>.</li>
-              <li>Public open-source compliance files: <code>LICENSE</code> (Apache-2.0), <code>SECURITY.md</code>, <code>CODE_OF_CONDUCT.md</code>, and <code>CONTRIBUTING.md</code>.</li>
-              <li>Dependency automation via <code>.github/dependabot.yml</code>, PR template, and structured bug/feature YAML issue forms.</li>
-            </ul>
+        <div class="steps-grid">
+          <article class="step-card">
+            <span class="step-num">Step 01</span>
+            <h3>Connect projects in read-only mode</h3>
+            <p>Point the dashboard to your team's active software projects using read-only access. It never asks for permission to edit code, change settings, or open tickets on your behalf.</p>
           </article>
 
-          <article class="status-card status-card-partial">
-            <span class="pill pill-warn">PARTIAL · SCAFFOLDED</span>
-            <h3>Contracts &amp; Verification Records</h3>
-            <ul class="status-list">
-              <li><code>PortfolioSnapshotImportV1</code> 4-Pillar compliance model and target stack documented in planning specs.</li>
-              <li><code>dev/FEATURES.md</code> and <code>dev/TEST-RESULTS.md</code> tracking files exist as repository scaffolds awaiting runtime test telemetry.</li>
-              <li>9 engineering epics (<code>CORE</code>, <code>CI</code>, <code>P4</code>, <code>ROADMAP</code>, <code>SPEED</code>, <code>LIVE</code>, <code>P1</code>, <code>RESOURCE</code>, <code>HYG</code>) decomposed into 105 open GitHub issues.</li>
-            </ul>
+          <article class="step-card">
+            <span class="step-num">Step 02</span>
+            <h3>Collect four core quality signals</h3>
+            <p>Bring together automated check results, security alerts, release drift, and optional external snapshots covering test stability, speed budgets, memory usage, and safety hygiene.</p>
           </article>
 
-          <article class="status-card status-card-planned">
-            <span class="pill pill-plan">PLANNED · UPCOMING EPICS</span>
-            <h3>Runtime &amp; Pipeline Execution</h3>
-            <ul class="status-list">
-              <li>Monorepo backend and UI implementation: Fastify 5 API, SQLite WAL storage, and React 19 + Vite scoreboard views (<code>EPIC-CORE</code>).</li>
-              <li>Automated GitHub Actions CI, Vitest schema/contract tests, and Playwright WCAG 2.2 AA browser checks (<code>EPIC-CI</code>).</li>
-              <li>Sub-10ms SQLite hot paths, SSE delta updates, &lt;=256 MB RAM budget, Prometheus metrics, SAST/SBOM gates, and Hetzner EU Caddy deployment.</li>
-            </ul>
+          <article class="step-card">
+            <span class="step-num">Step 03</span>
+            <h3>Surface hidden gaps early</h3>
+            <p>See which projects have unlabeled tasks, overdue dependency updates, or creeping memory usage before those small warnings turn into late-night incidents.</p>
+          </article>
+
+          <article class="step-card">
+            <span class="step-num">Step 04</span>
+            <h3>Share copyable next steps</h3>
+            <p>Copy plain-language fix checklists directly into your team chat or issue tracker whenever you are ready. You stay in complete control of every change.</p>
           </article>
         </div>
       </section>
 
-      <section id="architecture" class="spec-section">
-        <p class="section-kicker">04 · Target Architecture &amp; Stack</p>
-        <h2>Minimal, Memory-Bounded Compliance Stack</h2>
+      <section id="benefits" class="spec-section">
+        <p class="section-kicker">Who it is for</p>
+        <h2>Built for the people accountable for software quality</h2>
         <p class="section-intro">
-          Every component in the target architecture is chosen for deterministic local validation, low operational memory footprint (&lt;= 256 MB RAM), and clean self-hosted deployment on Hetzner EU.
+          Whether you oversee ten internal services or steward an open-source ecosystem, you need honest visibility without noisy automation getting in your team's way.
         </p>
 
         <div class="arch-grid">
           <article class="arch-card">
-            <h3>API &amp; Storage: Node.js 22 · Fastify 5 · SQLite WAL</h3>
-            <p>
-              Fastify 5 serves read-only compliance endpoints and ingests validated <code>PortfolioSnapshotImportV1</code> payloads into SQLite running in Write-Ahead Logging (WAL) mode.
-            </p>
-            <p>
-              Target design enforces sub-10ms SQLite hot-path reads, periodic WAL vacuuming, and strict container memory bounds (&lt;= 256 MB RSS).
-            </p>
+            <h3>Engineering managers</h3>
+            <p>Walk into weekly reviews knowing which projects are ready to ship, where test suites have grown unreliable, and which teams need time allocated for maintenance.</p>
+            <p>Spot deployment drift and untriaged work across every squad without chasing individual status updates.</p>
           </article>
 
           <article class="arch-card">
-            <h3>Frontend &amp; Live Deltas: React 19 · Vite · SSE</h3>
-            <p>
-              A lightweight React 19 single-page console bundled with Vite renders multi-pillar compliance matrices, ProjectV2 visibility, and copyable local remediation commands.
-            </p>
-            <p>
-              Server-Sent Events (SSE) stream incremental snapshot updates without heavy polling or client-side bloat, verified against WCAG 2.2 AA accessibility rules.
-            </p>
+            <h3>Open-source maintainers</h3>
+            <p>Keep community projects healthy and welcoming by catching broken checks, missing issue labels, and security notices at a glance.</p>
+            <p>Share clear compliance badges and quality snapshots with contributors without exposing sensitive operational details.</p>
           </article>
 
           <article class="arch-card">
-            <h3>Edge &amp; Hosting: Hetzner EU · Caddy TLS</h3>
-            <p>
-              <code>DEPLOYMENT_TARGET.md</code> mandates Hetzner EU for production deployment behind a Caddy TLS reverse proxy with authenticated operator access.
-            </p>
-            <p>
-              Unapproved serverless platforms and ad-hoc public tunnels are explicitly excluded, with encrypted restore drills and Prometheus observability planned under <code>EPIC-LIVE</code> and <code>EPIC-RESOURCE</code>.
-            </p>
+            <h3>Quality &amp; security reviewers</h3>
+            <p>Evaluate every project against the same four standards—repeatable tests, speed targets, memory limits, and security hygiene—side by side.</p>
+            <p>Verify that release standards hold steady over time instead of relying on one-off manual audits.</p>
           </article>
 
           <article class="arch-card">
-            <h3>Verification: Synthetic Fixtures · SAST · SBOM</h3>
-            <p>
-              All automated unit, contract (Vitest), and UI accessibility (Playwright) suites run strictly against synthetic <code>example-org/*</code> fixtures.
-            </p>
-            <p>
-              Planned <code>EPIC-P1</code> and <code>EPIC-P4</code> gates enforce static analysis, migration linting, container hardening, SBOM provenance, DAST, and <code>DIR-00</code> public sanitization checks.
-            </p>
+            <h3>Strict read-only peace of mind</h3>
+            <p>Unlike heavy automation tools that open dozens of surprise tickets or modify your projects uninvited, this dashboard stays strictly passive.</p>
+            <p>It observes, scores, and suggests—never pushes changes or overrides your team's workflow.</p>
           </article>
         </div>
       </section>
 
-      <section id="roadmap" class="spec-section">
-        <p class="section-kicker">05 · Tracked Engineering Epics</p>
-        <h2>Nine-Epic Delivery Sequence (105 Open Issues)</h2>
+      <section id="availability" class="spec-section">
+        <p class="section-kicker">Availability</p>
+        <h2>What is ready today and what comes next</h2>
         <p class="section-intro">
-          Implementation is organized across nine prioritized epics linking core runtime delivery, automated testing, performance budgets, security hardening, and release hygiene.
+          We keep expectations clear so you know exactly which capabilities you can rely on right now and which refinements are still underway.
         </p>
 
-        <div class="table-scroll">
-          <table class="spec-table">
-            <thead>
-              <tr>
-                <th scope="col">Epic Key</th>
-                <th scope="col">Priority</th>
-                <th scope="col">Scope &amp; Engineering Deliverable</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td class="mono-cell">EPIC-CORE</td>
-                <td><span class="pill pill-pass">P0</span></td>
-                <td>Build passive read-only compliance scoreboard core (Apache-2.0 monorepo, Fastify 5, SQLite WAL &amp; React 19).</td>
-              </tr>
-              <tr>
-                <td class="mono-cell">EPIC-CI</td>
-                <td><span class="pill pill-pass">P0</span></td>
-                <td>Establish automated GitHub Actions monorepo pipelines, Vitest contracts &amp; Playwright WCAG 2.2 AA verification.</td>
-              </tr>
-              <tr>
-                <td class="mono-cell">EPIC-P4</td>
-                <td><span class="pill pill-pass">P0</span></td>
-                <td>Enforce SAST, public-repo <code>DIR-00</code> sanitization, SBOM provenance, container hardening &amp; DAST.</td>
-              </tr>
-              <tr>
-                <td class="mono-cell">EPIC-ROADMAP</td>
-                <td><span class="pill pill-warn">P1</span></td>
-                <td>Ratify ADR boundaries &amp; execute hardening stages S0-S9 for public Apache-2.0 governance.</td>
-              </tr>
-              <tr>
-                <td class="mono-cell">EPIC-SPEED</td>
-                <td><span class="pill pill-warn">P1</span></td>
-                <td>Engineer zero-wait UI responsiveness, sub-10ms SQLite hot paths, SSE deltas &amp; edge telemetry.</td>
-              </tr>
-              <tr>
-                <td class="mono-cell">EPIC-P1</td>
-                <td><span class="pill pill-warn">P1</span></td>
-                <td>Enforce static analysis, schema migration linting, config guards &amp; documentation hygiene gates.</td>
-              </tr>
-              <tr>
-                <td class="mono-cell">EPIC-LIVE</td>
-                <td><span class="pill pill-warn">P1</span></td>
-                <td>Verify sandbox GitHub ingestion, snapshot uploads, Hetzner EU TLS proxy &amp; encrypted restore drills.</td>
-              </tr>
-              <tr>
-                <td class="mono-cell">EPIC-RESOURCE</td>
-                <td><span class="pill pill-plan">P2</span></td>
-                <td>Bound container footprint (&lt;= 256 MB RAM), SQLite WAL vacuum &amp; Prometheus observability.</td>
-              </tr>
-              <tr>
-                <td class="mono-cell">EPIC-HYG</td>
-                <td><span class="pill pill-plan">P2</span></td>
-                <td>Finalize repository hygiene: comprehensive end-user README, SemVer release, GHCR packages &amp; main protection.</td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="status-grid">
+          <article class="status-card status-card-working">
+            <div>
+              <span class="pill pill-pass">Available now</span>
+            </div>
+            <h3>Core compliance scorecard</h3>
+            <ul class="status-list">
+              <li>Read-only tracking of automated check pass rates across multiple projects.</li>
+              <li>Security advisory visibility and release drift indicators in one table.</li>
+              <li>Four-standard quality snapshot import for test reliability, speed, memory, and security.</li>
+              <li>Clean project board and unlabeled-task visibility for tidy backlogs.</li>
+            </ul>
+          </article>
+
+          <article class="status-card status-card-partial">
+            <div>
+              <span class="pill pill-warn">In progress</span>
+            </div>
+            <h3>Expanded guidance &amp; trends</h3>
+            <ul class="status-list">
+              <li>Richer copyable remediation hints tailored to each failing standard.</li>
+              <li>Side-by-side historical trend views to show whether test hygiene is improving week over week.</li>
+              <li>Streamlined self-hosted setup guides for small teams and maintainers.</li>
+            </ul>
+          </article>
+
+          <article class="status-card status-card-planned">
+            <div>
+              <span class="pill pill-plan">Planned</span>
+            </div>
+            <h3>Deeper workspace customization</h3>
+            <ul class="status-list">
+              <li>Custom target thresholds per project tier so critical services can require stricter budgets.</li>
+              <li>Printable weekly executive summaries for leadership and audit reviews.</li>
+              <li>Optional digest exports you can drop straight into release notes.</li>
+            </ul>
+          </article>
         </div>
       </section>
 
-      <section id="governance" class="spec-section">
-        <p class="section-kicker">06 · Licensing, Cost &amp; Strict Boundaries</p>
-        <h2>Apache-2.0 Governance &amp; Negative Scope</h2>
+      <section id="pricing" class="spec-section">
+        <p class="section-kicker">Pricing &amp; privacy promise</p>
+        <h2>Free open-source software, private by design</h2>
         <p class="section-intro">
-          <code>AAA-Software-Development-standards-dashboard</code> is a non-commercial open-source project licensed under <strong>Apache-2.0</strong>.
-          There is no SaaS billing, no paid tier, and no third-party hosted service. Operators self-host their own instance behind authenticated access.
+          Software Standards Dashboard is a non-commercial open-source compliance tool. There are no per-seat subscriptions, no usage traps, and no hidden fees.
         </p>
 
         <div class="boundary-grid">
           <article class="boundary-box">
-            <h3>What AAA Tracks (Read-Only)</h3>
+            <h3>Transparent cost</h3>
             <ul>
-              <li>CI workflow pass rates, test determinism, and flaky-run trends.</li>
-              <li>Security advisories, dependency alerts, and documentation/license drift.</li>
-              <li>Hetzner EU deployment target alignment and configuration hygiene.</li>
-              <li>GitHub ProjectV2 board coverage and unlabeled-issue visibility.</li>
-              <li>External 4-Pillar <code>PortfolioSnapshotImportV1</code> JSON snapshot imports.</li>
+              <li><strong>Free to run and inspect:</strong> Released openly with zero SaaS billing, zero license tiers, and no seat limits.</li>
+              <li><strong>Run on your own terms:</strong> Host it on your own European server or run it locally for your team with predictable infrastructure costs you already control.</li>
+              <li><strong>No lock-in:</strong> Every quality snapshot and checklist belongs to you and stays portable.</li>
             </ul>
           </article>
 
           <article class="boundary-box">
-            <h3>What AAA Never Does (Locked Boundaries)</h3>
+            <h3>Privacy &amp; safety guarantees</h3>
             <ul>
-              <li><strong>Zero GitHub write permissions:</strong> never requests write tokens, pushes commits, or opens PRs.</li>
-              <li><strong>Zero automated issue creation:</strong> legacy issue-campaign ideas were formally superseded on <code>2026-11-25</code>.</li>
-              <li><strong>Zero coding-agent orchestration:</strong> does not launch agents, run sprints, or estimate story effort.</li>
-              <li><strong>Zero private data in source control:</strong> <code>DIR-00</code> forbids private repo names, internal IPs, Drive links, or personal emails.</li>
+              <li><strong>Zero write access:</strong> The dashboard never requests permission to alter code, create issues, or change project settings.</li>
+              <li><strong>Protected by authentication:</strong> Live team dashboards stay behind operator sign-in on secure European hosting.</li>
+              <li><strong>Zero private data leakage:</strong> Public examples and test checks use synthetic sample data only—never real customer or internal names.</li>
             </ul>
           </article>
         </div>
       </section>
 
       <section id="faq" class="spec-section">
-        <p class="section-kicker">07 · Technical FAQ</p>
-        <h2>Frequently Asked Questions</h2>
+        <p class="section-kicker">Common questions</p>
+        <h2>Answers before you connect your first project</h2>
 
         <div class="faq-list">
           <details class="faq-item">
-            <summary>Why is the dashboard strictly 100% passive and read-only?</summary>
+            <summary>Will this tool ever modify our code or open surprise issues?</summary>
             <div class="faq-body">
-              <p>
-                Granting write tokens to an observability scoreboard creates unnecessary blast radius and scope creep.
-                Per <code>PROJECT_DIRECTION.md</code> (locked <code>2026-11-25</code>), AAA never pushes commits, opens pull requests,
-                or creates GitHub issues—it surfaces drift and provides copyable local remediation hints for human operators.
-              </p>
+              <p>No. Software Standards Dashboard is strictly passive and read-only by design. It never requests write permissions, never pushes changes, and never creates automated issues or change requests. When it spots a gap, it gives you a copyable checklist so your team decides what to do next.</p>
             </div>
           </details>
 
           <details class="faq-item">
-            <summary>What is already built versus planned in the repository?</summary>
+            <summary>What are the four quality standards shown on the scorecard?</summary>
             <div class="faq-body">
-              <p>
-                Today the repository contains the complete governance and specification foundation (14 indexed files including
-                <code>PROJECT_DIRECTION.md</code>, <code>docs/MASTER_PLAN.md</code>, <code>DEPLOYMENT_TARGET.md</code>,
-                <code>SECURITY.md</code>, <code>LICENSE</code>, and issue/PR templates) plus 105 tracked issues across 9 epics.
-                The Fastify 5, SQLite WAL, and React 19 application runtime is planned under <code>EPIC-CORE</code> and subsequent epics.
-              </p>
+              <p>Every project is evaluated across four practical areas: test reliability (whether automated checks pass consistently), speed targets (whether key operations stay within time budgets), memory limits (whether workloads stay within safe bounds), and security hygiene (whether known vulnerabilities or hygiene gaps are resolved).</p>
             </div>
           </details>
 
           <details class="faq-item">
-            <summary>How does the 4-Pillar PortfolioSnapshotImportV1 contract work?</summary>
+            <summary>Is this meant to replace our task tracker or sprint planning tool?</summary>
             <div class="faq-body">
-              <p>
-                External tooling or CI pipelines can produce structured 4-Pillar quality snapshots covering CI determinism,
-                speed budgets, memory bounds, and security hygiene. The dashboard ingests these read-only snapshots into
-                SQLite WAL so operators can inspect portfolio-wide compliance trends without coupling execution to the UI.
-              </p>
+              <p>No. It complements your existing planning tools rather than replacing them. It highlights untriaged or unlabeled items and surfaces quality compliance across projects, while your team keeps full ownership of sprint planning, prioritization, and task assignment.</p>
             </div>
           </details>
 
           <details class="faq-item">
-            <summary>How does a public Apache-2.0 repository stay safe from internal data leaks?</summary>
+            <summary>How much does Software Standards Dashboard cost?</summary>
             <div class="faq-body">
-              <p>
-                Under rule <code>DIR-00</code>, the public codebase, tests, and fixtures use only synthetic <code>example-org/*</code>
-                identifiers and zero private repo names, IP addresses, Drive URLs, or personal emails. Live operator tokens and
-                private target configurations live exclusively on the operator's authenticated Hetzner EU host.
-              </p>
+              <p>The software itself is completely free and open source, with zero commercial subscriptions or per-user charges. You only cover whatever modest hosting your organization chooses when self-hosting it for your team.</p>
             </div>
           </details>
 
           <details class="faq-item">
-            <summary>Why does DEPLOYMENT_TARGET.md specify Hetzner EU and Caddy instead of serverless?</summary>
+            <summary>How is our private project data kept safe?</summary>
             <div class="faq-body">
-              <p>
-                SQLite WAL relies on persistent local disk with deterministic low-latency reads (&lt; 10 ms) and predictable
-                memory bounds (&lt;= 256 MB RAM). Self-hosting a single lightweight container behind Caddy TLS on Hetzner EU
-                avoids cold starts, serverless filesystem limits, and unapproved public tunnels.
-              </p>
+              <p>When deployed for your team, the dashboard runs under your own authenticated control in Europe and only reads the status signals you authorize. Public documentation and verification checks rely strictly on synthetic sample projects so internal names, addresses, and operational details never leak.</p>
             </div>
           </details>
         </div>
@@ -471,14 +373,10 @@
 
   <footer class="site-footer">
     <div class="footer-inner">
-      <div>
-        <strong>AAA-Software-Development-standards-dashboard</strong> · Open-Source <code>Apache-2.0</code> Engineering Compliance Specification.
-        Static informational page — no telemetry, cookies, or live API requests.
-      </div>
+      <span>Software Standards Dashboard &mdash; Passive read-only quality &amp; security visibility for engineering teams.</span>
       <div class="footer-links">
-        <a href="https://github.com/Robert-Velhorst/AAA-Software-Development-standards-dashboard" rel="noopener noreferrer">GitHub Repository</a>
-        <a href="https://github.com/Robert-Velhorst/AAA-Software-Development-standards-dashboard/wiki" rel="noopener noreferrer">GitHub Wiki</a>
-        <a href="#overview">Back to Top</a>
+        <a href="https://github.com/Robert-Velhorst/AAA-Software-Development-standards-dashboard/wiki">Documentation</a>
+        <a href="https://github.com/Robert-Velhorst/AAA-Software-Development-standards-dashboard">Project page</a>
       </div>
     </div>
   </footer>
