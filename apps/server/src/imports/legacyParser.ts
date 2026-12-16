@@ -6,10 +6,10 @@ import { redactSecrets } from '@aaa/schema';
 
 export interface LegacyImportRow {
   slug: string;
-  stageCode?: string;
-  maturityStage?: string;
-  overallScore?: number;
-  notes?: string;
+  stageCode?: string | undefined;
+  maturityStage?: string | undefined;
+  overallScore?: number | undefined;
+  notes?: string | undefined;
 }
 
 export interface LegacyImportDiffItem {

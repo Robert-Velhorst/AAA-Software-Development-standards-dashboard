@@ -496,8 +496,8 @@ export async function runPortfolioSync(options: {
     const repoId = row.id;
 
     try {
-      const docs = await collectDocsAndHygiene(client, repoId, target.slug, target.default_branch);
-      const ci = await collectCiMetrics(client, repoId, target.slug, target.default_branch, docs.treePaths);
+      const docs = await collectDocsAndHygiene(client, repoId, target.slug);
+      const ci = await collectCiMetrics(client, repoId, target.slug, docs.treePaths);
       const sec = await collectSecurityAdvisories(client, repoId, target.slug);
       const dep = await collectDeploymentAndAgentDrift(
         client,

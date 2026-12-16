@@ -120,15 +120,16 @@ export async function collectProjectV2AndRoadmap(
     let cursor: string | null = null;
     for (let page = 0; page < 5; page++) {
       try {
-        const gqlRes = await client.requestJson<GraphqlProjectV2Response>(
-          '/graphql',
-          repoId,
-          'POST',
-          {
-            query: PROJECT_V2_QUERY,
-            variables: { owner: projectOwner, number: projectNumber, cursor },
-          },
-        );
+        const gqlRes: { data: GraphqlProjectV2Response } =
+          await client.requestJson<GraphqlProjectV2Response>(
+            '/graphql',
+            repoId,
+            'POST',
+            {
+              query: PROJECT_V2_QUERY,
+              variables: { owner: projectOwner, number: projectNumber, cursor },
+            },
+          );
         const proj = gqlRes.data.data?.user?.projectV2;
         if (!proj?.items?.nodes) break;
         const projTitle = proj.title ?? `Project #${projectNumber}`;

@@ -12,10 +12,12 @@
 
 1. Configure host firewall (`ufw` / Hetzner Cloud Firewall) allowing only `22/tcp` (SSH key-only), `80/tcp`, and `443/tcp` + `443/udp`. Never expose container port `8080` directly.
 2. Create runtime directories outside git with strict `0600` / `0700` ownership for UID `10001`:
+
    ```bash
    sudo install -d -m 0700 -o 10001 -g 10001 /srv/aaa/data /srv/aaa/backups
    sudo install -d -m 0700 -o root -g root /srv/aaa/secrets
    ```
+
 3. Generate secrets (`openssl rand -hex 32` for `AAA_SESSION_SECRET`, scrypt/Argon2id hash for `AAA_OPERATOR_PASSWORD_HASH`, SHA-256 hex for `AAA_SNAPSHOT_IMPORT_TOKEN_HASH`, and read-only GitHub fine-grained PAT with `metadata:read`, `actions:read`, `contents:read`, `security_events:read` only).
 4. Create `/srv/aaa/secrets/targets.yaml` (`chmod 0600`) following `ops/hetzner/targets.example.yaml`.
 
