@@ -78,6 +78,10 @@ describe('Compliance Evaluator & Security Primitives', () => {
 
     expect(() =>
       assertAllowedOutboundUrl('http://169.254.169.254/latest/meta-data', ['api.github.com'], false),
+    ).toThrow(/must use https:/);
+
+    expect(() =>
+      assertAllowedOutboundUrl('https://169.254.169.254/latest/meta-data', ['api.github.com'], false),
     ).toThrow(/Host not in outbound allowlist|Private/);
 
     expect(() =>
@@ -106,7 +110,7 @@ describe('Compliance Evaluator & Security Primitives', () => {
         githubRunId: 1,
         workflowName: 'CI',
         headBranch: 'main',
-        conclusion: 'failure',
+        conclusion: 'success',
         runAttempt: 2,
         durationMs: 90_000,
         runStartedAt: new Date().toISOString(),
@@ -116,7 +120,7 @@ describe('Compliance Evaluator & Security Primitives', () => {
         githubRunId: 2,
         workflowName: 'CI',
         headBranch: 'main',
-        conclusion: 'success',
+        conclusion: 'failure',
         runAttempt: 1,
         durationMs: 30_000,
         runStartedAt: new Date().toISOString(),
