@@ -225,22 +225,22 @@ export function registerPortfolioRoutes(app: FastifyInstance, db: Database.Datab
     };
   });
 
-  app.get('/api/v1/views', { preHandler: app.requireOperator }, async (request) => {
+  app.get('/api/v1/views', { preHandler: app.requireOperator }, (request, reply) => {
     const operatorId = request.operatorSession?.operatorId ?? 'operator';
     const rows = db
       .prepare('SELECT id, name, query_json, created_at FROM saved_views WHERE operator_id = ? ORDER BY name ASC')
       .all(operatorId) as Array<{ id: number; name: string; query_json: string; created_at: string }>;
-    return {
+    return reply.send({
       views: rows.map((r) => ({
         id: r.id,
         name: r.name,
         query: JSON.parse(r.query_json) as Record<string, unknown>,
         createdAt: r.created_at,
       })),
-    };
+    });
   });
 
-  app.post('/api/v1/views', { preHandler: app.requireOperator }, async (request) => {
+  app.post('/api/v1/views', { preHandler: app.requireOperator }, (request, reply) => {
     const parsed = SavedViewSchema.parse(request.body);
     const operatorId = request.operatorSession?.operatorId ?? 'operator';
     const row = db
@@ -258,21 +258,21 @@ export function registerPortfolioRoutes(app: FastifyInstance, db: Database.Datab
       query_json: string;
       created_at: string;
     };
-    return {
+    return reply.send({
       id: row.id,
       name: row.name,
       query: JSON.parse(row.query_json) as Record<string, unknown>,
       createdAt: row.created_at,
-    };
+    });
   });
 
-  app.delete('/api/v1/views/:id', { preHandler: app.requireOperator }, async (request) => {
+  app.delete('/api/v1/views/:id', { preHandler: app.requireOperator }, (request, reply) => {
     const params = request.params as { id: string };
     const operatorId = request.operatorSession?.operatorId ?? 'operator';
     const res = db
       .prepare('DELETE FROM saved_views WHERE id = ? AND operator_id = ?')
       .run(Number(params.id), operatorId);
-    return { deleted: res.changes > 0 };
+    return reply.send({ deleted: res.changes > 0 });
   });
 
   app.get('/api/v1/export.csv', { preHandler: app.requireOperator }, async (_request, reply) => {

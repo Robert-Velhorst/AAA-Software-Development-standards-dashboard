@@ -1,4 +1,3 @@
-import { parse as parseYaml } from 'yaml';
 import type { GithubReadOnlyClient } from '../client.js';
 
 export interface RepoTreeEntry {
@@ -288,9 +287,6 @@ export async function collectDocsAndHygiene(
   if (blobMap.has('pyproject.toml') || treePaths.some((p) => p.endsWith('.py'))) {
     languages.add('python');
   }
-
-  // Reference yaml parser so YAML checks in downstream collectors stay uniform
-  void parseYaml;
 
   return {
     spdxLicense: spdxLicense === 'NOASSERTION' ? null : spdxLicense,

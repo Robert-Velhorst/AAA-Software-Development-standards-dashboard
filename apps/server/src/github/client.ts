@@ -185,7 +185,7 @@ export class GithubReadOnlyClient {
     };
   }
 
-  public async rejectUnsafeRestMethod(method: string, path: string): Promise<never> {
+  public rejectUnsafeRestMethod(method: string, path: string): never {
     if (MUTATION_HTTP_METHODS.has(method.toUpperCase())) {
       this.assertReadOnlyMethod(method, path);
     }

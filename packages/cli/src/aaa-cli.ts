@@ -91,7 +91,7 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((err) => {
+main().catch((err: unknown) => {
   process.stderr.write(`${redactSecrets(err instanceof Error ? err.message : String(err))}\n`);
   process.exit(1);
 });

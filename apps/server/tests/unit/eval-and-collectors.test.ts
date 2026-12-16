@@ -20,7 +20,8 @@ describe('Compliance Evaluator & Security Primitives', () => {
   it('evaluates N/A rules, waivers, insufficient_scope, and stage classification accurately', () => {
     const catalog = loadDefaultStandardsCatalog();
     const bundles = generateSyntheticPortfolio(5, 5);
-    const greenBundle = bundles[0]!;
+    const greenBundle = bundles[0];
+    if (!greenBundle) throw new Error('Expected synthetic bundle');
     const evalGreen = evaluateRepoCompliance(greenBundle.telemetry, catalog);
 
     expect(evalGreen.tier).toBe('green');

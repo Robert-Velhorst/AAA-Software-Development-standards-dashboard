@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type SyntheticEvent } from 'react';
 import { aaaApi } from '../api/client';
 import { useI18n } from '../i18n/useI18n';
+import { readArr, readBool, readNum, readObj, readOptStr, readStr, readStrArr } from '../lib/safeRead';
 
 type FleetTab =
   | 'digest'
@@ -69,13 +70,13 @@ export function FleetViewsPage(props: { initialTab?: string }) {
     try {
       const res = await aaaApi.previewLegacyImport(file);
       setImportPreview(res);
-      setImportStatus(`Preview ready: ${String(res['matchedCount'])} matched rows.`);
+      setImportStatus(`Preview ready: ${readNum(res, 'matchedCount')} matched rows.`);
     } catch (err) {
       setImportStatus(err instanceof Error ? err.message : String(err));
     }
   }
 
-  async function handleAddChannel(ev: FormEvent): Promise<void> {
+  async function handleAddChannel(ev: SyntheticEvent<HTMLFormElement>): Promise<void> {
     ev.preventDefault();
     await aaaApi.createAlertChannel({
       name: channelName,
@@ -99,6 +100,8 @@ export function FleetViewsPage(props: { initialTab?: string }) {
     { id: 'import', label: 'Legacy Import' },
     { id: 'alerts', label: 'Alert Channels' },
   ];
+
+  const currentDigest = readObj(payload, 'current');
 
   return (
     <>
@@ -134,7 +137,7 @@ export function FleetViewsPage(props: { initialTab?: string }) {
             </button>
           </div>
           <pre className="code-block" style={{ marginTop: 12 }}>
-            {String(((payload['current'] as Record<string, unknown> | undefined) ?? {})['markdownSummary'] ?? '')}
+            {readStr(currentDigest, 'markdownSummary', '')}
           </pre>
         </section>
       ) : null}
@@ -142,8 +145,8 @@ export function FleetViewsPage(props: { initialTab?: string }) {
       {tab === 'reconcile' && payload ? (
         <section className="card">
           <div className="kpi-label">
-            3-Way Reconciler (Aligned: {String(payload['alignedCount'] ?? 0)}, Drift:{' '}
-            {String(payload['driftCount'] ?? 0)})
+            3-Way Reconciler (Aligned: {readNum(payload, 'alignedCount')}, Drift:{' '}
+            {readNum(payload, 'driftCount')})
           </div>
           <div className="matrix-scroll" style={{ marginTop: 10 }}>
             <table className="data-table">
@@ -158,16 +161,16 @@ export function FleetViewsPage(props: { initialTab?: string }) {
                 </tr>
               </thead>
               <tbody>
-                {((payload['repositories'] as Array<Record<string, unknown>>) ?? []).map((r) => (
-                  <tr key={String(r['slug'])}>
-                    <td className="mono">{String(r['slug'])}</td>
-                    <td className="mono">{String(r['githubScore'])}%</td>
-                    <td className="mono">{String(r['fourPillarConfirmedRatio'] ?? '—')}</td>
-                    <td>{String(r['worktreeState'])}</td>
+                {readArr(payload, 'repositories').map((r) => (
+                  <tr key={readStr(r, 'slug')}>
+                    <td className="mono">{readStr(r, 'slug')}</td>
+                    <td className="mono">{readNum(r, 'githubScore')}%</td>
+                    <td className="mono">{readOptStr(r, 'fourPillarConfirmedRatio') ?? '—'}</td>
+                    <td>{readStr(r, 'worktreeState')}</td>
                     <td className="mono">
-                      {String(r['projectItemsDone'])}/{String(r['projectItemsTotal'])}
+                      {readNum(r, 'projectItemsDone')}/{readNum(r, 'projectItemsTotal')}
                     </td>
-                    <td>{((r['driftFlags'] as string[]) ?? []).join(', ') || 'aligned'}</td>
+                    <td>{readStrArr(r, 'driftFlags').join(', ') || 'aligned'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -191,14 +194,14 @@ export function FleetViewsPage(props: { initialTab?: string }) {
                 </tr>
               </thead>
               <tbody>
-                {((payload['repositories'] as Array<Record<string, unknown>>) ?? []).map((r) => (
-                  <tr key={String(r['slug'])}>
-                    <td className="mono">{String(r['slug'])}</td>
-                    <td className="mono">{String(r['spdxLicense'] ?? 'NONE')}</td>
-                    <td>{String(r['eolStatus'])}</td>
-                    <td className="mono">{String(r['licenseConflictCount'])}</td>
+                {readArr(payload, 'repositories').map((r) => (
+                  <tr key={readStr(r, 'slug')}>
+                    <td className="mono">{readStr(r, 'slug')}</td>
+                    <td className="mono">{readOptStr(r, 'spdxLicense') ?? 'NONE'}</td>
+                    <td>{readStr(r, 'eolStatus')}</td>
+                    <td className="mono">{readNum(r, 'licenseConflictCount')}</td>
                     <td className="mono">
-                      {String(r['openCritical'])} / {String(r['openHigh'])}
+                      {readNum(r, 'openCritical')} / {readNum(r, 'openHigh')}
                     </td>
                   </tr>
                 ))}
@@ -224,14 +227,14 @@ export function FleetViewsPage(props: { initialTab?: string }) {
                 </tr>
               </thead>
               <tbody>
-                {((payload['workflows'] as Array<Record<string, unknown>>) ?? []).map((w, idx) => (
-                  <tr key={`${String(w['repoSlug'])}-${idx}`}>
-                    <td className="mono">{String(w['repoSlug'])}</td>
-                    <td className="mono">{String(w['path'])}</td>
-                    <td>{w['hasConcurrencyCancel'] ? 'YES' : 'MISSING'}</td>
-                    <td>{w['hasCache'] ? 'YES' : 'MISSING'}</td>
-                    <td className="mono">{String(w['flakeIndex'] ?? 0)}%</td>
-                    <td className="mono">{String(w['p95DurationMs'] ?? 0)}</td>
+                {readArr(payload, 'workflows').map((w, idx) => (
+                  <tr key={`${readStr(w, 'repoSlug')}-${idx}`}>
+                    <td className="mono">{readStr(w, 'repoSlug')}</td>
+                    <td className="mono">{readStr(w, 'path')}</td>
+                    <td>{readBool(w, 'hasConcurrencyCancel') ? 'YES' : 'MISSING'}</td>
+                    <td>{readBool(w, 'hasCache') ? 'YES' : 'MISSING'}</td>
+                    <td className="mono">{readNum(w, 'flakeIndex')}%</td>
+                    <td className="mono">{readNum(w, 'p95DurationMs')}</td>
                   </tr>
                 ))}
               </tbody>
@@ -243,8 +246,8 @@ export function FleetViewsPage(props: { initialTab?: string }) {
       {tab === 'topology' && payload ? (
         <section className="card">
           <div className="kpi-label">
-            Internal Dependency Topology (Edges: {((payload['edges'] as unknown[]) ?? []).length}, Cycles:{' '}
-            {((payload['cycles'] as unknown[]) ?? []).length})
+            Internal Dependency Topology (Edges: {readArr(payload, 'edges').length}, Cycles:{' '}
+            {readArr(payload, 'cycles').length})
           </div>
           <div className="matrix-scroll" style={{ marginTop: 10 }}>
             <table className="data-table">
@@ -257,14 +260,14 @@ export function FleetViewsPage(props: { initialTab?: string }) {
                 </tr>
               </thead>
               <tbody>
-                {((payload['nodes'] as Array<Record<string, unknown>>) ?? []).map((n) => (
-                  <tr key={String(n['slug'])}>
-                    <td className="mono">{String(n['slug'])}</td>
+                {readArr(payload, 'nodes').map((n) => (
+                  <tr key={readStr(n, 'slug')}>
+                    <td className="mono">{readStr(n, 'slug')}</td>
                     <td>
-                      <span className={`badge badge-${String(n['tier'])}`}>{String(n['tier'])}</span>
+                      <span className={`badge badge-${readStr(n, 'tier')}`}>{readStr(n, 'tier')}</span>
                     </td>
-                    <td className="mono">{String(n['downstreamImpactCount'])}</td>
-                    <td className="mono">{((n['dependsOn'] as string[]) ?? []).join(', ') || '—'}</td>
+                    <td className="mono">{readNum(n, 'downstreamImpactCount')}</td>
+                    <td className="mono">{readStrArr(n, 'dependsOn').join(', ') || '—'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -286,19 +289,19 @@ export function FleetViewsPage(props: { initialTab?: string }) {
                 </tr>
               </thead>
               <tbody>
-                {((payload['failingRuleClusters'] as Array<Record<string, unknown>>) ?? []).map((c) => (
-                  <tr key={String(c['ruleId'])}>
-                    <td className="mono">{String(c['ruleId'])}</td>
-                    <td className="mono">{String(c['affectedCount'])} repos</td>
-                    <td className="mono">{((c['affectedRepos'] as string[]) ?? []).slice(0, 6).join(', ')}</td>
+                {readArr(payload, 'failingRuleClusters').map((c) => (
+                  <tr key={readStr(c, 'ruleId')}>
+                    <td className="mono">{readStr(c, 'ruleId')}</td>
+                    <td className="mono">{readNum(c, 'affectedCount')} repos</td>
+                    <td className="mono">{readStrArr(c, 'affectedRepos').slice(0, 6).join(', ')}</td>
                   </tr>
                 ))}
-                {((payload['sharedPackages'] as Array<Record<string, unknown>>) ?? []).map((p) => (
-                  <tr key={String(p['packageName'])}>
-                    <td className="mono">pkg:{String(p['packageName'])}</td>
-                    <td className="mono">{String(p['repoCount'])} repos</td>
+                {readArr(payload, 'sharedPackages').map((p) => (
+                  <tr key={readStr(p, 'packageName')}>
+                    <td className="mono">pkg:{readStr(p, 'packageName')}</td>
+                    <td className="mono">{readNum(p, 'repoCount')} repos</td>
                     <td className="mono">
-                      {((p['versionSpread'] as string[]) ?? []).join(' | ')} {p['hasDrift'] ? '(DRIFT)' : ''}
+                      {readStrArr(p, 'versionSpread').join(' | ')} {readBool(p, 'hasDrift') ? '(DRIFT)' : ''}
                     </td>
                   </tr>
                 ))}
@@ -312,7 +315,7 @@ export function FleetViewsPage(props: { initialTab?: string }) {
         <section className="card">
           <div className="kpi-label">Server Self-Telemetry, Backup Status & Sync Runs</div>
           <pre className="code-block" style={{ marginTop: 10 }}>
-            {JSON.stringify(payload['sys'], null, 2)}
+            {JSON.stringify(readObj(payload, 'sys'), null, 2)}
           </pre>
         </section>
       ) : null}
@@ -339,8 +342,8 @@ export function FleetViewsPage(props: { initialTab?: string }) {
                   type="button"
                   className="btn btn-primary btn-sm"
                   onClick={() => {
-                    void aaaApi.commitLegacyImport(String(importPreview['batchId'])).then((r) => {
-                      setImportStatus(`Committed batch ${String(r['batchId'])}: ${String(r['updatedCount'])} repos updated.`);
+                    void aaaApi.commitLegacyImport(readStr(importPreview, 'batchId')).then((r) => {
+                      setImportStatus(`Committed batch ${readStr(r, 'batchId')}: ${readNum(r, 'updatedCount')} repos updated.`);
                     });
                   }}
                 >
@@ -350,8 +353,8 @@ export function FleetViewsPage(props: { initialTab?: string }) {
                   type="button"
                   className="btn btn-sm"
                   onClick={() => {
-                    void aaaApi.rollbackLegacyImport(String(importPreview['batchId'])).then((r) => {
-                      setImportStatus(`Rolled back batch ${String(r['batchId'])}: ${String(r['restoredCount'])} repos restored.`);
+                    void aaaApi.rollbackLegacyImport(readStr(importPreview, 'batchId')).then((r) => {
+                      setImportStatus(`Rolled back batch ${readStr(r, 'batchId')}: ${readNum(r, 'restoredCount')} repos restored.`);
                     });
                   }}
                 >
@@ -359,7 +362,7 @@ export function FleetViewsPage(props: { initialTab?: string }) {
                 </button>
               </div>
               <pre className="code-block" style={{ marginTop: 8 }}>
-                {JSON.stringify(importPreview['diff'], null, 2)}
+                {JSON.stringify(readArr(importPreview, 'diff'), null, 2)}
               </pre>
             </div>
           ) : null}

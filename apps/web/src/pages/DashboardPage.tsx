@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { aaaApi } from '../api/client';
+import { readStr } from '../lib/safeRead';
 import type { ActiveRoute } from '../components/AppShell';
 import { CellEvidenceDrawer, type MatrixCellPayload } from '../components/CellEvidenceDrawer';
 import { PortfolioMatrix, type MatrixRuleHeader } from '../components/PortfolioMatrix';
@@ -151,10 +152,10 @@ export function DashboardPage(props: {
               type="button"
               className="btn btn-sm"
               onClick={() => {
-                setTierFilter(String(v.query['tier'] ?? 'all'));
-                setCategoryFilter(String(v.query['category'] ?? 'all'));
-                setHostingFilter(String(v.query['hosting'] ?? 'all'));
-                setSearchQ(String(v.query['q'] ?? ''));
+                setTierFilter(readStr(v.query, 'tier', 'all'));
+                setCategoryFilter(readStr(v.query, 'category', 'all'));
+                setHostingFilter(readStr(v.query, 'hosting', 'all'));
+                setSearchQ(readStr(v.query, 'q', ''));
               }}
             >
               {v.name}

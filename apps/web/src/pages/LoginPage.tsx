@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type SyntheticEvent } from 'react';
 import { aaaApi, type OperatorSessionInfo } from '../api/client';
 import { useI18n } from '../i18n/useI18n';
 
@@ -9,7 +9,7 @@ export function LoginPage(props: { onAuthenticated: (session: OperatorSessionInf
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  async function handleSubmit(ev: FormEvent): Promise<void> {
+  async function handleSubmit(ev: SyntheticEvent<HTMLFormElement>): Promise<void> {
     ev.preventDefault();
     setLoading(true);
     setError(null);

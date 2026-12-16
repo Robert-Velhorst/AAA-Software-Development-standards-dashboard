@@ -3,6 +3,7 @@ import { aaaApi } from '../api/client';
 import type { ActiveRoute } from '../components/AppShell';
 import { TrendSparkline } from '../components/TrendSparkline';
 import { useI18n } from '../i18n/useI18n';
+import { readArr, readNum, readObj, readOptStr, readStr } from '../lib/safeRead';
 
 export function RepoDetailPage(props: {
   owner: string;
@@ -39,14 +40,21 @@ export function RepoDetailPage(props: {
     return <div className="card">Loading repository telemetry...</div>;
   }
 
-  const repo = detail['repo'] as Record<string, unknown>;
-  const snap = (detail['latestSnapshot'] as Record<string, unknown> | null) ?? {};
-  const evals = (detail['evaluations'] as Array<Record<string, unknown>>) ?? [];
-  const trend = (detail['trend180d'] as Array<{ capturedAt: string; overallScore: number }>) ?? [];
-  const advisories = (detail['advisories'] as Array<Record<string, unknown>>) ?? [];
-  const waivers = (detail['waivers'] as Array<Record<string, unknown>>) ?? [];
-  const fourPillar = detail['fourPillar'] as Record<string, unknown> | null;
-  const reg = (detail['regressionDiff'] as Record<string, unknown> | undefined) ?? {};
+  const repo = readObj(detail, 'repo');
+  const snap = readObj(detail, 'latestSnapshot');
+  const evals = readArr(detail, 'evaluations');
+  const trendRaw = readArr(detail, 'trend180d');
+  const trend = trendRaw.map((pt) => ({
+    capturedAt: readStr(pt, 'capturedAt'),
+    overallScore: readNum(pt, 'overallScore'),
+  }));
+  const advisories = readArr(detail, 'advisories');
+  const waivers = readArr(detail, 'waivers');
+  const fourPillar = readObj(detail, 'fourPillar');
+  const reg = readObj(detail, 'regressionDiff');
+
+  const slug = readStr(repo, 'slug');
+  const tier = readStr(repo, 'latestTier', 'unknown');
 
   return (
     <>
@@ -62,16 +70,16 @@ export function RepoDetailPage(props: {
             Back to Matrix
           </button>
           <h1 style={{ margin: '8px 0 4px' }} className="mono">
-            {String(repo['slug'])}
+            {slug}
           </h1>
           <div className="kpi-sub">
-            {String(repo['maturityStage'])} | Host: {String(repo['expectedHosting'])} | Category:{' '}
-            {String(repo['repoCategory'])}
+            {readStr(repo, 'maturityStage')} | Host: {readStr(repo, 'expectedHosting')} | Category:{' '}
+            {readStr(repo, 'repoCategory')}
           </div>
         </div>
         <div className="filter-bar">
-          <span className={`badge badge-${String(repo['latestTier'])}`}>
-            Score: {String(repo['latestScore'])}% ({String(repo['latestTier']).toUpperCase()})
+          <span className={`badge badge-${tier}`}>
+            Score: {readNum(repo, 'latestScore')}% ({tier.toUpperCase()})
           </span>
         </div>
       </div>
@@ -79,45 +87,45 @@ export function RepoDetailPage(props: {
       <section className="kpi-grid">
         <div className="card">
           <div className="kpi-label">CI Pillar</div>
-          <div className="kpi-value">{String(snap['ciScore'] ?? 0)}%</div>
+          <div className="kpi-value">{readNum(snap, 'ciScore')}%</div>
         </div>
         <div className="card">
           <div className="kpi-label">Security Pillar</div>
-          <div className="kpi-value">{String(snap['securityScore'] ?? 0)}%</div>
+          <div className="kpi-value">{readNum(snap, 'securityScore')}%</div>
         </div>
         <div className="card">
-          <div className="kpi-label">Docs & License</div>
-          <div className="kpi-value">{String(snap['docsLicenseScore'] ?? 0)}%</div>
+          <div className="kpi-label">Docs &amp; License</div>
+          <div className="kpi-value">{readNum(snap, 'docsLicenseScore')}%</div>
         </div>
         <div className="card">
           <div className="kpi-label">Deployment</div>
-          <div className="kpi-value">{String(snap['deploymentScore'] ?? 0)}%</div>
+          <div className="kpi-value">{readNum(snap, 'deploymentScore')}%</div>
         </div>
       </section>
 
       <section className="card">
-        <div className="kpi-label">180-Day Compliance Trend & Regression Diff</div>
-        <p className="kpi-sub">{String(reg['regressionSummary'] ?? '')}</p>
-        <TrendSparkline points={trend} label={`Trend for ${String(repo['slug'])}`} />
+        <div className="kpi-label">180-Day Compliance Trend &amp; Regression Diff</div>
+        <p className="kpi-sub">{readStr(reg, 'regressionSummary', '')}</p>
+        <TrendSparkline points={trend} label={`Trend for ${slug}`} />
       </section>
 
       {fourPillar ? (
         <section className="card">
           <div className="kpi-label">
-            4-Pillar Audit ({String(fourPillar['confirmedLayers'])}/{String(fourPillar['neededLayers'])}{' '}
-            confirmed, {String(fourPillar['naLayers'])} N/A)
+            4-Pillar Audit ({readNum(fourPillar, 'confirmedLayers')}/{readNum(fourPillar, 'neededLayers')}{' '}
+            confirmed, {readNum(fourPillar, 'naLayers')} N/A)
           </div>
           <div className="kpi-grid" style={{ marginTop: 10 }}>
-            <div className="card"><strong>P1:</strong> {String(fourPillar['p1Summary'])}</div>
-            <div className="card"><strong>P2:</strong> {String(fourPillar['p2Summary'])}</div>
-            <div className="card"><strong>P3:</strong> {String(fourPillar['p3Summary'])}</div>
-            <div className="card"><strong>P4:</strong> {String(fourPillar['p4Summary'])}</div>
+            <div className="card"><strong>P1:</strong> {readStr(fourPillar, 'p1Summary')}</div>
+            <div className="card"><strong>P2:</strong> {readStr(fourPillar, 'p2Summary')}</div>
+            <div className="card"><strong>P3:</strong> {readStr(fourPillar, 'p3Summary')}</div>
+            <div className="card"><strong>P4:</strong> {readStr(fourPillar, 'p4Summary')}</div>
           </div>
         </section>
       ) : null}
 
       <section className="card">
-        <div className="kpi-label">Rule Evaluations & Copyable Fix Hints</div>
+        <div className="kpi-label">Rule Evaluations &amp; Copyable Fix Hints</div>
         <div className="matrix-scroll" style={{ marginTop: 10 }}>
           <table className="data-table">
             <thead>
@@ -131,25 +139,27 @@ export function RepoDetailPage(props: {
             </thead>
             <tbody>
               {evals.map((ev) => {
-                const ruleId = String(ev['ruleId']);
-                const status = String(ev['status']);
-                const cmd = ev['remediationCommand'] ? String(ev['remediationCommand']) : null;
+                const ruleId = readStr(ev, 'ruleId');
+                const status = readStr(ev, 'status');
+                const cmd = readOptStr(ev, 'remediationCommand');
                 return (
                   <tr key={ruleId}>
                     <td className="mono">{ruleId}</td>
-                    <td>{String(ev['severity'])}</td>
+                    <td>{readStr(ev, 'severity')}</td>
                     <td>
                       <span className={`badge badge-${status.replace(/_/g, '-')}`}>{status.toUpperCase()}</span>
                     </td>
-                    <td>{String(ev['message'])}</td>
+                    <td>{readStr(ev, 'message')}</td>
                     <td>
                       {cmd ? (
                         <button
                           type="button"
                           className="btn btn-sm"
                           onClick={() => {
-                            void navigator.clipboard?.writeText(cmd);
-                            setCopiedRule(ruleId);
+                            if (typeof navigator !== 'undefined') {
+                              void navigator.clipboard.writeText(cmd);
+                              setCopiedRule(ruleId);
+                            }
                           }}
                         >
                           {copiedRule === ruleId ? t.actions.copied : cmd}
@@ -167,7 +177,7 @@ export function RepoDetailPage(props: {
       </section>
 
       <section className="card">
-        <div className="kpi-label">Waivers ({waivers.length}) & Advisories ({advisories.length})</div>
+        <div className="kpi-label">Waivers ({waivers.length}) &amp; Advisories ({advisories.length})</div>
         {waivers.length > 0 ? (
           <table className="data-table" style={{ marginTop: 10 }}>
             <thead>
@@ -181,18 +191,18 @@ export function RepoDetailPage(props: {
             </thead>
             <tbody>
               {waivers.map((w) => (
-                <tr key={String(w['id'])}>
-                  <td className="mono">{String(w['ruleId'])}</td>
-                  <td>{String(w['exceptionType'])}</td>
-                  <td>{String(w['justification'])}</td>
-                  <td>{String(w['status'])}</td>
+                <tr key={readStr(w, 'id')}>
+                  <td className="mono">{readStr(w, 'ruleId')}</td>
+                  <td>{readStr(w, 'exceptionType')}</td>
+                  <td>{readStr(w, 'justification')}</td>
+                  <td>{readStr(w, 'status')}</td>
                   <td>
-                    {w['status'] === 'active' ? (
+                    {readStr(w, 'status') === 'active' ? (
                       <button
                         type="button"
                         className="btn btn-sm"
                         onClick={() => {
-                          void aaaApi.revokeWaiver(Number(w['id'])).then(load);
+                          void aaaApi.revokeWaiver(readNum(w, 'id')).then(load);
                         }}
                       >
                         {t.actions.revoke}

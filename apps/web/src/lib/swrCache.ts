@@ -1,22 +1,22 @@
-export interface CacheEntry<T> {
-  value: T;
+export interface CacheEntry {
+  value: unknown;
   fetchedAtMs: number;
 }
 
-const MEMORY_CACHE = new Map<string, CacheEntry<unknown>>();
+const MEMORY_CACHE = new Map<string, CacheEntry>();
 const MAX_ENTRIES = 64;
 
-export function getCachedValue<T>(key: string, maxAgeMs = 60_000): {
-  value: T | null;
+export function getCachedValue(key: string, maxAgeMs = 60_000): {
+  value: unknown;
   isStale: boolean;
 } {
-  const entry = MEMORY_CACHE.get(key) as CacheEntry<T> | undefined;
+  const entry = MEMORY_CACHE.get(key);
   if (!entry) return { value: null, isStale: true };
   const age = Date.now() - entry.fetchedAtMs;
   return { value: entry.value, isStale: age > maxAgeMs };
 }
 
-export function setCachedValue<T>(key: string, value: T): void {
+export function setCachedValue(key: string, value: unknown): void {
   if (MEMORY_CACHE.size >= MAX_ENTRIES) {
     const firstKey = MEMORY_CACHE.keys().next().value;
     if (firstKey !== undefined) {

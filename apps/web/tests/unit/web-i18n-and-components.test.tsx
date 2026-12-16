@@ -32,8 +32,8 @@ describe('@aaa/web i18n, SWR Cache & Accessible Components', () => {
   it('stores and retrieves SWR cache entries', () => {
     clearSwrCache();
     setCachedValue('/api/v1/portfolio', { count: 25 });
-    const hit = getCachedValue<{ count: number }>('/api/v1/portfolio', 5000);
-    expect(hit.value?.count).toBe(25);
+    const hit = getCachedValue('/api/v1/portfolio', 5000);
+    expect((hit.value as { count: number } | null)?.count).toBe(25);
     expect(hit.isStale).toBe(false);
   });
 

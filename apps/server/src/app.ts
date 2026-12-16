@@ -68,12 +68,13 @@ export async function buildAaaServer(options: BuildServerOptions = {}): Promise<
     },
   });
 
-  app.addHook('onResponse', async (request, reply) => {
+  app.addHook('onResponse', (request, reply, done) => {
     metrics.httpRequestsTotal.inc({
       method: request.method,
       route: request.routeOptions.url ?? request.url.split('?')[0] ?? 'unknown',
       status: String(reply.statusCode),
     });
+    done();
   });
 
   registerHealthRoutes(app, { db, env, sse, metrics });
@@ -122,17 +123,18 @@ export async function buildAaaServer(options: BuildServerOptions = {}): Promise<
         registry,
         triggerType: 'scheduled',
         emitter: sse,
-      }).catch((err) => {
+      }).catch((err: unknown) => {
         app.log.error({ err: err instanceof Error ? err.message : String(err) }, 'scheduled_sync_failed');
       });
     }, intervalMs);
     schedulerTimer.unref();
   }
 
-  app.addHook('onClose', async () => {
+  app.addHook('onClose', (_instance, done) => {
     if (schedulerTimer) clearInterval(schedulerTimer);
     sse.stop();
     db.close();
+    done();
   });
 
   return { app, db, env, registry, sessions, sse, metrics };

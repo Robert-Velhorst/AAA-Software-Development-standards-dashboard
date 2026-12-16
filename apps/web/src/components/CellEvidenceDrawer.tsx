@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type SyntheticEvent } from 'react';
 import { aaaApi } from '../api/client';
 import { useI18n } from '../i18n/useI18n';
 
@@ -60,7 +60,7 @@ export function CellEvidenceDrawer(props: {
     }
   }
 
-  async function handleWaiverSubmit(ev: FormEvent): Promise<void> {
+  async function handleWaiverSubmit(ev: SyntheticEvent<HTMLFormElement>): Promise<void> {
     ev.preventDefault();
     setSubmitting(true);
     setErrorMsg(null);
@@ -71,7 +71,7 @@ export function CellEvidenceDrawer(props: {
         exceptionType,
         justification,
         ...(exceptionType === 'compensating_control' ? { compensatingControl } : {}),
-        ...(exceptionType === 'false_positive' ? {} : { expiresInDays: Number(expiresInDays) }),
+        ...(exceptionType === 'false_positive' ? {} : { expiresInDays }),
       });
       setJustification('');
       setCompensatingControl('');

@@ -8,7 +8,7 @@ export function registerWaiverRoutes(
   db: Database.Database,
   sse: SseHub,
 ): void {
-  app.get('/api/v1/waivers', { preHandler: app.requireOperator }, async (request) => {
+  app.get('/api/v1/waivers', { preHandler: app.requireOperator }, (request, reply) => {
     const query = request.query as { status?: string; repo?: string };
     const clauses: string[] = ['1 = 1'];
     const params: unknown[] = [];
@@ -35,7 +35,7 @@ export function registerWaiverRoutes(
       )
       .all(...params);
 
-    return { waivers: rows };
+    return reply.send({ waivers: rows });
   });
 
   app.post('/api/v1/waivers', { preHandler: app.requireOperator }, async (request, reply) => {

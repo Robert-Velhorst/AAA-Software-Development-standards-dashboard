@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { aaaApi } from '../api/client';
+import { readArr, readNum, readObj, readOptStr, readStr } from '../lib/safeRead';
 
 export function PrintViewPage() {
   const [portfolio, setPortfolio] = useState<Record<string, unknown> | null>(null);
@@ -12,8 +13,8 @@ export function PrintViewPage() {
     return <div className="card">Preparing printable compliance brief...</div>;
   }
 
-  const kpis = (portfolio['kpis'] as Record<string, unknown> | undefined) ?? {};
-  const items = (portfolio['items'] as Array<Record<string, unknown>> | undefined) ?? [];
+  const kpis = readObj(portfolio, 'kpis');
+  const items = readArr(portfolio, 'items');
 
   return (
     <section className="card">
@@ -34,10 +35,10 @@ export function PrintViewPage() {
       </div>
 
       <p>
-        <strong>Portfolio Mean Score:</strong> {String(kpis['meanScore'] ?? 0)}% |{' '}
-        <strong>Green:</strong> {String(kpis['greenCount'] ?? 0)} |{' '}
-        <strong>Amber:</strong> {String(kpis['amberCount'] ?? 0)} |{' '}
-        <strong>Red:</strong> {String(kpis['redCount'] ?? 0)}
+        <strong>Portfolio Mean Score:</strong> {readNum(kpis, 'meanScore')}% |{' '}
+        <strong>Green:</strong> {readNum(kpis, 'greenCount')} |{' '}
+        <strong>Amber:</strong> {readNum(kpis, 'amberCount')} |{' '}
+        <strong>Red:</strong> {readNum(kpis, 'redCount')}
       </p>
 
       <table className="data-table">
@@ -53,13 +54,13 @@ export function PrintViewPage() {
         </thead>
         <tbody>
           {items.map((r) => (
-            <tr key={String(r['slug'])}>
-              <td className="mono">{String(r['slug'])}</td>
-              <td className="mono">{String(r['latestScore'])}%</td>
-              <td>{String(r['latestTier']).toUpperCase()}</td>
-              <td className="mono">{String(r['stageCode'])}</td>
-              <td className="mono">{String(r['spdxLicense'] ?? 'NONE')}</td>
-              <td className="mono">{String(r['openAdvisoriesCritical'])}</td>
+            <tr key={readStr(r, 'slug')}>
+              <td className="mono">{readStr(r, 'slug')}</td>
+              <td className="mono">{readNum(r, 'latestScore')}%</td>
+              <td>{readStr(r, 'latestTier').toUpperCase()}</td>
+              <td className="mono">{readStr(r, 'stageCode')}</td>
+              <td className="mono">{readOptStr(r, 'spdxLicense') ?? 'NONE'}</td>
+              <td className="mono">{readNum(r, 'openAdvisoriesCritical')}</td>
             </tr>
           ))}
         </tbody>

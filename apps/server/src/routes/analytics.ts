@@ -28,21 +28,21 @@ export function registerAnalyticsRoutes(
 ): void {
   const { db, env } = deps;
 
-  app.get('/api/v1/standards', { preHandler: app.requireOperator }, async () => {
+  app.get('/api/v1/standards', { preHandler: app.requireOperator }, (_request, reply) => {
     const active = getActivePolicyCatalog(db);
     const revisions = db
       .prepare('SELECT id, version_label AS versionLabel, published_by AS publishedBy, created_at AS createdAt FROM policy_revisions ORDER BY id DESC LIMIT 20')
       .all();
-    return {
+    return reply.send({
       versionLabel: active.versionLabel,
       catalog: active.catalog,
       rulesYaml: active.rulesYaml,
       revisions,
       eolCatalog: loadEolCatalog(),
-    };
+    });
   });
 
-  app.post('/api/v1/standards/dry-run', { preHandler: app.requireOperator }, async (request, reply) => {
+  app.post('/api/v1/standards/dry-run', { preHandler: app.requireOperator }, (request, reply) => {
     const parsed = PolicyBodySchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.code(400).send({
@@ -53,7 +53,7 @@ export function registerAnalyticsRoutes(
       });
     }
     try {
-      return dryRunPolicyYaml(db, parsed.data.rulesYaml);
+      return reply.send(dryRunPolicyYaml(db, parsed.data.rulesYaml));
     } catch (err) {
       return reply.code(400).send({
         type: 'https://httpstatuses.com/400',
@@ -64,7 +64,7 @@ export function registerAnalyticsRoutes(
     }
   });
 
-  app.post('/api/v1/standards/publish', { preHandler: app.requireOperator }, async (request, reply) => {
+  app.post('/api/v1/standards/publish', { preHandler: app.requireOperator }, (request, reply) => {
     const parsed = PolicyBodySchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.code(400).send({
@@ -76,7 +76,7 @@ export function registerAnalyticsRoutes(
     }
     const actor = request.operatorSession?.operatorId ?? 'operator';
     try {
-      return publishPolicyRevision(db, parsed.data.versionLabel, parsed.data.rulesYaml, actor);
+      return reply.send(publishPolicyRevision(db, parsed.data.versionLabel, parsed.data.rulesYaml, actor));
     } catch (err) {
       return reply.code(400).send({
         type: 'https://httpstatuses.com/400',
@@ -87,38 +87,38 @@ export function registerAnalyticsRoutes(
     }
   });
 
-  app.get('/api/v1/analytics/digest', { preHandler: app.requireOperator }, async () => {
+  app.get('/api/v1/analytics/digest', { preHandler: app.requireOperator }, (_request, reply) => {
     const digests = listWeeklyDigests(db);
     const current = digests[0] ?? generateWeeklyDigest(db);
-    return { current, history: digests };
+    return reply.send({ current, history: digests });
   });
 
-  app.post('/api/v1/analytics/digest/generate', { preHandler: app.requireOperator }, async () => {
-    return generateWeeklyDigest(db);
+  app.post('/api/v1/analytics/digest/generate', { preHandler: app.requireOperator }, (_request, reply) => {
+    return reply.send(generateWeeklyDigest(db));
   });
 
-  app.get('/api/v1/analytics/reconcile', { preHandler: app.requireOperator }, async () => {
+  app.get('/api/v1/analytics/reconcile', { preHandler: app.requireOperator }, (_request, reply) => {
     const rows = computeThreeWayReconciliation(db);
-    return {
+    return reply.send({
       alignedCount: rows.filter((r) => r.reconciledStatus === 'aligned').length,
       driftCount: rows.filter((r) => r.reconciledStatus === 'drift_detected').length,
       repositories: rows,
-    };
+    });
   });
 
-  app.get('/api/v1/analytics/reuse', { preHandler: app.requireOperator }, async () => {
-    return computeCrossRepoClusters(db);
+  app.get('/api/v1/analytics/reuse', { preHandler: app.requireOperator }, (_request, reply) => {
+    return reply.send(computeCrossRepoClusters(db));
   });
 
-  app.get('/api/v1/analytics/topology', { preHandler: app.requireOperator }, async () => {
-    return buildPortfolioTopologyGraph(db);
+  app.get('/api/v1/analytics/topology', { preHandler: app.requireOperator }, (_request, reply) => {
+    return reply.send(buildPortfolioTopologyGraph(db));
   });
 
-  app.get('/api/v1/analytics/supply-chain', { preHandler: app.requireOperator }, async () => {
-    return buildEolAndLicenseLedger(db);
+  app.get('/api/v1/analytics/supply-chain', { preHandler: app.requireOperator }, (_request, reply) => {
+    return reply.send(buildEolAndLicenseLedger(db));
   });
 
-  app.get('/api/v1/analytics/fleet-ci', { preHandler: app.requireOperator }, async () => {
+  app.get('/api/v1/analytics/fleet-ci', { preHandler: app.requireOperator }, (_request, reply) => {
     const rows = db
       .prepare(
         `SELECT r.slug, ma.workflows_json
@@ -140,10 +140,10 @@ export function registerAnalyticsRoutes(
         // Ignore malformed JSON
       }
     }
-    return { workflows };
+    return reply.send({ workflows });
   });
 
-  app.get('/api/v1/alerts', { preHandler: app.requireOperator }, async () => {
+  app.get('/api/v1/alerts', { preHandler: app.requireOperator }, (_request, reply) => {
     const channels = listAlertChannels(db);
     const recentDeliveries = db
       .prepare(
@@ -153,10 +153,10 @@ export function registerAnalyticsRoutes(
          ORDER BY d.delivered_at DESC LIMIT 50`,
       )
       .all();
-    return { channels, recentDeliveries };
+    return reply.send({ channels, recentDeliveries });
   });
 
-  app.post('/api/v1/alerts/channels', { preHandler: app.requireOperator }, async (request, reply) => {
+  app.post('/api/v1/alerts/channels', { preHandler: app.requireOperator }, (request, reply) => {
     const actor = request.operatorSession?.operatorId ?? 'operator';
     try {
       const ch = createAlertChannel(db, request.body, actor, env.AAA_ENV !== 'production');
@@ -171,25 +171,27 @@ export function registerAnalyticsRoutes(
     }
   });
 
-  app.post('/api/v1/alerts/test', { preHandler: app.requireOperator }, async (request) => {
+  app.post('/api/v1/alerts/test', { preHandler: app.requireOperator }, (request, reply) => {
     const body = request.body as { channelId: number; dedupeKey?: string };
-    return recordAlertWithCooldown(
-      db,
-      Number(body.channelId),
-      body.dedupeKey ?? 'manual-test-alert',
-      'high',
-      'Synthetic test alert from AAA Standards Dashboard',
+    return reply.send(
+      recordAlertWithCooldown(
+        db,
+        body.channelId,
+        body.dedupeKey ?? 'manual-test-alert',
+        'high',
+        'Synthetic test alert from AAA Standards Dashboard',
+      ),
     );
   });
 
-  app.get('/api/v1/audit-events', { preHandler: app.requireOperator }, async () => {
+  app.get('/api/v1/audit-events', { preHandler: app.requireOperator }, (_request, reply) => {
     const events = db
       .prepare(
         `SELECT id, actor, action, target_slug AS targetSlug, outcome, details, occurred_at AS occurredAt
          FROM audit_events ORDER BY id DESC LIMIT 100`,
       )
       .all();
-    return { events };
+    return reply.send({ events });
   });
 
   // Read-only MCP HTTP JSON-RPC 2.0 endpoint (bearer token or active operator session in non-prod)

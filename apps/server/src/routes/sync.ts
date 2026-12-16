@@ -46,7 +46,7 @@ export function registerSyncRoutes(
     return result;
   });
 
-  app.get('/api/v1/sync/runs', { preHandler: app.requireOperator }, async () => {
+  app.get('/api/v1/sync/runs', { preHandler: app.requireOperator }, (_request, reply) => {
     const runs = db
       .prepare(
         `SELECT id, trigger_type AS triggerType, started_at AS startedAt, finished_at AS finishedAt,
@@ -65,11 +65,11 @@ export function registerSyncRoutes(
       )
       .all();
 
-    return {
+    return reply.send({
       ingestionPaused: env.AAA_INGESTION_PAUSED,
       runs,
       quarantinedRepos: errors,
-    };
+    });
   });
 
   app.get('/api/v1/events', { preHandler: app.requireOperator }, async (request, reply) => {
@@ -155,7 +155,7 @@ export function registerSyncRoutes(
       if (request.isMultipart()) {
         const filePart = await request.file();
         if (!filePart) {
-          return reply.code(400).send({
+          return await reply.code(400).send({
             type: 'https://httpstatuses.com/400',
             title: 'Bad Request',
             status: 400,
@@ -180,7 +180,7 @@ export function registerSyncRoutes(
 
       const body = request.body as { filename?: string; format?: 'csv' | 'json'; contentText?: string } | undefined;
       if (!body?.contentText || !body.format) {
-        return reply.code(400).send({
+        return await reply.code(400).send({
           type: 'https://httpstatuses.com/400',
           title: 'Bad Request',
           status: 400,
@@ -235,12 +235,12 @@ export function registerSyncRoutes(
   });
 
   // Encapsulated GitHub Webhook route verifying raw HMAC SHA-256 bytes
-  void app.register(async (webhookApp) => {
-    webhookApp.addContentTypeParser('application/json', { parseAs: 'buffer' }, (_req, body, done) => {
-      done(null, body);
+  void app.register((webhookApp, _opts, done) => {
+    webhookApp.addContentTypeParser('application/json', { parseAs: 'buffer' }, (_req, body, parseDone) => {
+      parseDone(null, body);
     });
 
-    webhookApp.post('/api/v1/webhooks/github', async (request, reply) => {
+    webhookApp.post('/api/v1/webhooks/github', (request, reply) => {
       if (!env.AAA_GITHUB_WEBHOOK_SECRET) {
         return reply.code(503).send({
           type: 'https://httpstatuses.com/503',
@@ -275,7 +275,7 @@ export function registerSyncRoutes(
           .prepare('SELECT delivery_id FROM webhook_deliveries WHERE delivery_id = ?')
           .get(deliveryId);
         if (dup) {
-          return { accepted: true, deduplicated: true, deliveryId };
+          return reply.send({ accepted: true, deduplicated: true, deliveryId });
         }
       }
 
@@ -303,5 +303,7 @@ export function registerSyncRoutes(
 
       return reply.code(202).send({ accepted: true, deduplicated: false, deliveryId, eventName, repoSlug });
     });
+
+    done();
   });
 }

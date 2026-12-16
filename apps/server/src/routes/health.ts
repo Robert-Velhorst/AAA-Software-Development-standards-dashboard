@@ -1,4 +1,4 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type Database from 'better-sqlite3';
 import { sha256Hex, timingSafeEqualHex } from '../auth/password.js';
 import { collectBackupStatus } from '../analytics/backupStatusCollector.js';
@@ -18,14 +18,14 @@ export function registerHealthRoutes(
 ): void {
   const { db, env, sse, metrics } = deps;
 
-  const healthHandler = async () => {
+  const healthHandler = (_request: FastifyRequest, reply: FastifyReply) => {
     const row = db.prepare('SELECT 1 AS ok').get() as { ok: number };
-    return {
+    return reply.send({
       status: row.ok === 1 ? 'ok' : 'degraded',
       mode: env.AAA_ENV === 'production' ? 'production' : 'sandbox',
       version: '0.1.0',
       timestamp: new Date().toISOString(),
-    };
+    });
   };
 
   app.get('/healthz', healthHandler);
@@ -49,7 +49,7 @@ export function registerHealthRoutes(
     return reply.type(metrics.registry.contentType).send(body);
   });
 
-  app.get('/api/v1/system/metrics', { preHandler: app.requireOperator }, async () => {
+  app.get('/api/v1/system/metrics', { preHandler: app.requireOperator }, (_request, reply) => {
     const runtime = measureRuntimeSelfTelemetry(db, env.AAA_DB_PATH, sse.clientCount);
     const repoCount = (db.prepare('SELECT COUNT(*) AS c FROM repositories WHERE enabled = 1').get() as { c: number }).c;
     const snapCount = (db.prepare('SELECT COUNT(*) AS c FROM repo_snapshots').get() as { c: number }).c;
@@ -58,7 +58,7 @@ export function registerHealthRoutes(
       .get();
     const backup = collectBackupStatus(env);
 
-    return {
+    return reply.send({
       runtime,
       ingestionPaused: env.AAA_INGESTION_PAUSED,
       counts: {
@@ -67,11 +67,11 @@ export function registerHealthRoutes(
       },
       lastSync: lastSync ?? null,
       backup,
-    };
+    });
   });
 
-  app.get('/api/v1/openapi.json', { preHandler: app.requireOperator }, async () => {
-    return {
+  app.get('/api/v1/openapi.json', { preHandler: app.requireOperator }, (_request, reply) => {
+    return reply.send({
       openapi: '3.1.0',
       info: {
         title: 'AAA Software Development Standards Dashboard API',
@@ -90,6 +90,6 @@ export function registerHealthRoutes(
         '/api/v1/export.csv': { get: { summary: 'Formula-safe RFC 4180 CSV portfolio compliance export' } },
         '/mcp': { post: { summary: 'Scoped read-only MCP JSON-RPC 2.0 server' } },
       },
-    };
+    });
   });
 }

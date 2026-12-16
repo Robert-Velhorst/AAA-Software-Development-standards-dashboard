@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { aaaApi } from '../api/client';
 import { useI18n } from '../i18n/useI18n';
+import { readArr, readNum, readStr } from '../lib/safeRead';
 
 export function StandardsPage() {
   const { t } = useI18n();
@@ -37,7 +38,7 @@ export function StandardsPage() {
     setStatusMsg(null);
     try {
       const res = await aaaApi.dryRunPolicy(yamlDraft, versionLabel);
-      setDryRunDiff((res['whatIfDiff'] as Array<Record<string, unknown>>) ?? []);
+      setDryRunDiff(readArr(res, 'whatIfDiff'));
       setStatusMsg('Dry-run completed across tracked portfolio.');
     } catch (err) {
       setStatusMsg(err instanceof Error ? err.message : String(err));
@@ -77,15 +78,15 @@ export function StandardsPage() {
             </thead>
             <tbody>
               {catalog.rules.map((r) => (
-                <tr key={String(r['rule_id'])}>
-                  <td className="mono">{String(r['rule_id'])}</td>
-                  <td>{String(r['pillar'])}</td>
-                  <td className="mono">{String(r['layer'])}</td>
-                  <td>{String(r['severity'])}</td>
-                  <td className="mono">{String(r['weight'])}</td>
+                <tr key={readStr(r, 'rule_id')}>
+                  <td className="mono">{readStr(r, 'rule_id')}</td>
+                  <td>{readStr(r, 'pillar')}</td>
+                  <td className="mono">{readStr(r, 'layer')}</td>
+                  <td>{readStr(r, 'severity')}</td>
+                  <td className="mono">{readNum(r, 'weight')}</td>
                   <td>
-                    <strong>{String(r['title'])}</strong>
-                    <div className="kpi-sub">{String(r['description'])}</div>
+                    <strong>{readStr(r, 'title')}</strong>
+                    <div className="kpi-sub">{readStr(r, 'description')}</div>
                   </td>
                 </tr>
               ))}
@@ -150,11 +151,11 @@ export function StandardsPage() {
             </thead>
             <tbody>
               {dryRunDiff.slice(0, 10).map((d) => (
-                <tr key={String(d['slug'])}>
-                  <td className="mono">{String(d['slug'])}</td>
-                  <td className="mono">{String(d['currentScore'])}%</td>
-                  <td className="mono">{String(d['projectedScore'])}%</td>
-                  <td className="mono">{String(d['scoreDelta'])}%</td>
+                <tr key={readStr(d, 'slug')}>
+                  <td className="mono">{readStr(d, 'slug')}</td>
+                  <td className="mono">{readNum(d, 'currentScore')}%</td>
+                  <td className="mono">{readNum(d, 'projectedScore')}%</td>
+                  <td className="mono">{readNum(d, 'scoreDelta')}%</td>
                 </tr>
               ))}
             </tbody>

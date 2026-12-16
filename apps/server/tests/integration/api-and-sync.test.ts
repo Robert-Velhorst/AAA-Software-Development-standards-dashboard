@@ -79,7 +79,7 @@ describe('Full Server API, Auth, Sync, Analytics & Security Boundaries', () => {
         payload: { username: 'operator', password: 'op-pass-123' },
       });
       expect(loginRes.statusCode).toBe(200);
-      const loginJson = loginRes.json() as { csrfToken: string };
+      const loginJson = loginRes.json<{ csrfToken: string }>();
       const cookieHeader = loginRes.cookies[0] ? `${loginRes.cookies[0].name}=${loginRes.cookies[0].value}` : '';
       expect(cookieHeader).toContain('aaa_session=');
 
@@ -90,7 +90,7 @@ describe('Full Server API, Auth, Sync, Analytics & Security Boundaries', () => {
         headers: { cookie: cookieHeader },
       });
       expect(portRes.statusCode).toBe(200);
-      const portBody = portRes.json() as { items: Array<{ slug: string }>; kpis: { totalRepos: number } };
+      const portBody = portRes.json<{ items: Array<{ slug: string }>; kpis: { totalRepos: number } }>();
       expect(portBody.items.length).toBe(25);
       const etag = portRes.headers['etag'] as string;
       expect(etag).toMatch(/^W\//);
@@ -131,7 +131,7 @@ describe('Full Server API, Auth, Sync, Analytics & Security Boundaries', () => {
         },
       });
       expect(waiverRes.statusCode).toBe(201);
-      const createdWaiver = waiverRes.json() as { id: number };
+      const createdWaiver = waiverRes.json<{ id: number }>();
 
       // Revoke waiver
       const revokeRes = await ctx.app.inject({
@@ -204,7 +204,7 @@ describe('Full Server API, Auth, Sync, Analytics & Security Boundaries', () => {
         },
       });
       expect(snapImportRes.statusCode).toBe(200);
-      expect((snapImportRes.json() as { accepted: number }).accepted).toBe(1);
+      expect(snapImportRes.json<{ accepted: number }>().accepted).toBe(1);
 
       // Legacy CSV two-phase import preview -> commit -> rollback
       const previewRes = await ctx.app.inject({
@@ -218,7 +218,7 @@ describe('Full Server API, Auth, Sync, Analytics & Security Boundaries', () => {
         },
       });
       expect(previewRes.statusCode).toBe(200);
-      const batchId = (previewRes.json() as { batchId: string }).batchId;
+      const batchId = previewRes.json<{ batchId: string }>().batchId;
 
       const commitRes = await ctx.app.inject({
         method: 'POST',
@@ -261,7 +261,7 @@ describe('Full Server API, Auth, Sync, Analytics & Security Boundaries', () => {
         },
         payload: whBody,
       });
-      expect((wh2.json() as { deduplicated: boolean }).deduplicated).toBe(true);
+      expect(wh2.json<{ deduplicated: boolean }>().deduplicated).toBe(true);
 
       // Metrics bearer check & Read-only MCP tool execution
       const metricsRes = await ctx.app.inject({
@@ -324,7 +324,7 @@ describe('Full Server API, Auth, Sync, Analytics & Security Boundaries', () => {
     try {
       const firstRun = await ctx.app.inject({ method: 'POST', url: '/api/v1/sync', payload: {} });
       expect(firstRun.statusCode).toBe(200);
-      const run1 = firstRun.json() as { status: string; reposSucceeded: number; reposFailed: number };
+      const run1 = firstRun.json<{ status: string; reposSucceeded: number; reposFailed: number }>();
       expect(run1.status).toBe('partial');
       expect(run1.reposSucceeded).toBe(1);
       expect(run1.reposFailed).toBe(1);
