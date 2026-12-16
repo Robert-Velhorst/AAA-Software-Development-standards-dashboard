@@ -64,14 +64,14 @@ export const PillarSnapshot21V1Schema = z
   .superRefine((val, ctx) => {
     if (val.confirmed_layers > val.needed_layers) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['confirmed_layers'],
         message: 'confirmed_layers cannot exceed needed_layers',
       });
     }
     if (val.needed_layers + val.na_layers > 21) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['na_layers'],
         message: 'needed_layers + na_layers cannot exceed 21',
       });
@@ -93,7 +93,7 @@ export type PortfolioSnapshotRepoEntry = z.infer<typeof PortfolioSnapshotRepoEnt
 export const PortfolioSnapshotImportV1Schema = z.object({
   schema_version: z.literal('1.0'),
   source_tool: z.string().trim().min(2).max(120),
-  generated_at: z.string().datetime({ offset: true }),
+  generated_at: z.iso.datetime({ offset: true }),
   repositories: z.array(PortfolioSnapshotRepoEntrySchema).min(1).max(500),
 });
 export type PortfolioSnapshotImportV1 = z.infer<typeof PortfolioSnapshotImportV1Schema>;
@@ -106,7 +106,7 @@ export const WorktreeParityPayloadSchema = z
     behindCount: z.number().int().min(0),
     dirtyFileCount: z.number().int().min(0),
     lastCommitSha: z.string().regex(/^[0-9a-f]{7,40}$/),
-    timestamp: z.string().datetime({ offset: true }),
+    timestamp: z.iso.datetime({ offset: true }),
   })
   .strict();
 export type WorktreeParityPayload = z.infer<typeof WorktreeParityPayloadSchema>;

@@ -5,7 +5,7 @@ import { redactSecrets } from '@aaa/schema';
 export const AlertChannelCreateSchema = z.object({
   name: z.string().trim().min(2).max(80),
   channelType: z.enum(['slack', 'teams', 'webhook', 'email']),
-  endpointUrl: z.string().url(),
+  endpointUrl: z.url(),
   minSeverity: z.enum(['critical', 'high', 'medium', 'low']).default('high'),
   cooldownMinutes: z.number().int().min(5).max(1440).default(60),
 });

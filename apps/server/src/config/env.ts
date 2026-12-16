@@ -33,7 +33,7 @@ const EnvSchema = z.object({
     .transform((v) => (v === undefined ? undefined : v === 'true' || v === '1')),
   GITHUB_TOKEN: z.string().optional(),
   GITHUB_TOKEN_FILE: z.string().optional(),
-  GITHUB_API_BASE_URL: z.string().url().default('https://api.github.com'),
+  GITHUB_API_BASE_URL: z.url().default('https://api.github.com'),
   AAA_ALLOWED_GITHUB_HOSTS: z.string().default('api.github.com'),
   OTEL_EXPORTER_OTLP_ENDPOINT: z.string().optional(),
   AAA_BACKUP_STATUS_PATH: z.string().optional(),

@@ -104,7 +104,7 @@ export const WaiverCreateRequestSchema = z
     exceptionType: WaiverExceptionTypeSchema,
     justification: z.string().trim().min(10).max(2000),
     compensatingControl: z.string().trim().max(1000).optional(),
-    trackingIssueUrl: z.string().url().optional(),
+    trackingIssueUrl: z.url().optional(),
     expiresInDays: z.number().int().min(7).max(90).nullable().optional(),
   })
   .superRefine((val, ctx) => {
@@ -114,7 +114,7 @@ export const WaiverCreateRequestSchema = z
       val.exceptionType !== 'false_positive'
     ) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['expiresInDays'],
         message:
           'expiresInDays (7-90 days) is mandatory for risk_accepted, compensating_control, and deferred_prototype waivers',
@@ -122,7 +122,7 @@ export const WaiverCreateRequestSchema = z
     }
     if (val.exceptionType === 'compensating_control' && !val.compensatingControl) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['compensatingControl'],
         message: 'compensatingControl note is required for compensating_control waivers',
       });

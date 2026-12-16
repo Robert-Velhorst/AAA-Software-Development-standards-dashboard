@@ -7,7 +7,7 @@ import { buildComplianceBundleJson, buildPortfolioCsvExport } from '../exports/e
 
 const SavedViewSchema = z.object({
   name: z.string().trim().min(1).max(60),
-  query: z.record(z.unknown()),
+  query: z.record(z.string(), z.unknown()),
 });
 
 function buildWeakEtag(parts: Array<string | number | null>): string {
