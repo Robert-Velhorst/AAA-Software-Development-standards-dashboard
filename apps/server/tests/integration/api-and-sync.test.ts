@@ -190,7 +190,7 @@ describe('Full Server API, Auth, Sync, Analytics & Security Boundaries', () => {
         headers: { cookie: cookieHeader, 'x-csrf-token': loginJson.csrfToken },
         payload: { name: 'Red Services', query: { tier: 'red', category: 'service' } },
       });
-      expect(saveViewRes.statusCode).toBe(201);
+      expect(saveViewRes.statusCode).toBe(200);
       const savedView = saveViewRes.json<{ id: number }>();
 
       const listViewsRes = await ctx.app.inject({

@@ -302,7 +302,7 @@ describe('Compliance Evaluator & Security Primitives', () => {
         return Promise.resolve(
           new Response(
             JSON.stringify([
-              { number: 1, title: '[CORE-01] Missing labels', labels: [] },
+              { number: 1, title: '[FEAT-01] Missing labels', labels: [] },
               { number: 2, title: '[FEAT-02] Labeled', labels: [{ name: 'feature' }] },
               { number: 3, title: '[CORE-02] PR ignored', pull_request: {}, labels: [] },
             ]),
