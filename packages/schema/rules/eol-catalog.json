@@ -1,0 +1,56 @@
+{
+  "catalog_version": "2026-12",
+  "approaching_eol_days": 90,
+  "runtimes": {
+    "node": [
+      { "major": "16", "eol": "2023-09-11", "lts": false },
+      { "major": "18", "eol": "2025-04-30", "lts": true },
+      { "major": "20", "eol": "2026-04-30", "lts": true },
+      { "major": "22", "eol": "2027-04-30", "lts": true },
+      { "major": "24", "eol": "2028-04-30", "lts": true }
+    ],
+    "python": [
+      { "major": "3.9", "eol": "2025-10-31", "lts": false },
+      { "major": "3.10", "eol": "2026-10-31", "lts": false },
+      { "major": "3.11", "eol": "2027-10-24", "lts": false },
+      { "major": "3.12", "eol": "2028-10-31", "lts": false },
+      { "major": "3.13", "eol": "2029-10-31", "lts": false }
+    ],
+    "go": [
+      { "major": "1.21", "eol": "2024-08-13", "lts": false },
+      { "major": "1.22", "eol": "2025-02-11", "lts": false },
+      { "major": "1.23", "eol": "2025-08-12", "lts": false },
+      { "major": "1.24", "eol": "2026-02-11", "lts": false },
+      { "major": "1.25", "eol": "2026-08-15", "lts": false },
+      { "major": "1.26", "eol": "2027-02-15", "lts": false }
+    ]
+  },
+  "spdx_apache2_compatible": [
+    "Apache-2.0",
+    "MIT",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "0BSD",
+    "CC0-1.0",
+    "CC-BY-4.0",
+    "Unlicense",
+    "BlueOak-1.0.0",
+    "MPL-2.0",
+    "Python-2.0",
+    "Zlib"
+  ],
+  "spdx_incompatible": [
+    "GPL-2.0",
+    "GPL-2.0-only",
+    "GPL-2.0-or-later",
+    "GPL-3.0",
+    "GPL-3.0-only",
+    "GPL-3.0-or-later",
+    "AGPL-3.0",
+    "AGPL-3.0-only",
+    "SSPL-1.0",
+    "UNKNOWN",
+    "NOASSERTION"
+  ]
+}

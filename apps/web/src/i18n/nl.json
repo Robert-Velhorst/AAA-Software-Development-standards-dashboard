@@ -1,0 +1,48 @@
+{
+  "appTitle": "AAA Standaarden Dashboard",
+  "appSubtitle": "Passief Alleen-Lezen Nalevingsscorebord",
+  "sandboxBadge": "Synthetische Sandboxmodus",
+  "nav": {
+    "portfolio": "Portfolio & Matrix",
+    "standards": "Normen & Beleid",
+    "fleet": "Vlootoperaties",
+    "print": "Directie Printoverzicht"
+  },
+  "actions": {
+    "syncNow": "Portfolio Nu Synchroniseren",
+    "syncing": "Synchroniseren...",
+    "exportCsv": "CSV Exporteren",
+    "exportJson": "Bewijsbundel JSON",
+    "commandPalette": "Opdrachtenpalet (Ctrl+K)",
+    "logout": "Uitloggen",
+    "login": "Inloggen",
+    "compareSelected": "Selectie Vergelijken (2)",
+    "copyCommand": "Kopieer Herstelcommando",
+    "copied": "Gekopieerd",
+    "saveView": "Huidig Filter Opslaan",
+    "close": "Sluiten",
+    "createWaiver": "Uitzondering Aanmaken",
+    "revoke": "Intrekken",
+    "dryRun": "Proefdraai Wat-Als Impact",
+    "publishPolicy": "Beleidsversie Publiceren",
+    "generateDigest": "Weekoverzicht Vernieuwen"
+  },
+  "kpi": {
+    "meanScore": "Gemiddelde Portfolioscore",
+    "tiers": "Niveauverdeling",
+    "criticalAdvisories": "Kritieke Beveiligingsmeldingen",
+    "activeWaivers": "Actieve Uitzonderingen",
+    "unlabeledRoadmap": "Ongelabelde Roadmap-Issues",
+    "vercelDrift": "Hetzner / Drift Meldingen"
+  },
+  "views": {
+    "matrix": "Nalevings-Heatmapmatrix",
+    "table": "Portfolio Scorebordtabel"
+  },
+  "login": {
+    "heading": "Operator Inloggen",
+    "username": "Gebruikersnaam",
+    "password": "Wachtwoord",
+    "demoHint": "Synthetische sandbox login: gebruikersnaam operator, wachtwoord synthetic-demo"
+  }
+}

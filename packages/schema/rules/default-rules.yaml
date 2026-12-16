@@ -1,0 +1,184 @@
+schema_version: '1.0'
+name: AAA Apache-2.0 Baseline Standards Catalog
+description: Deterministic, stack-aware 4-pillar standards rules with explicit N/A applicability.
+rules:
+  - rule_id: CI-001
+    pillar: ci
+    layer: p1_repo
+    title: Active GitHub Actions Workflow Present
+    description: Non-spec repositories must configure at least one GitHub Actions CI workflow on the default branch.
+    severity: high
+    weight: 15
+    applicable_when:
+      categories: [service, library, cli]
+    remediation_hint: Add .github/workflows/ci.yml running lint, typecheck, and automated tests on pull_request and push to main.
+    remediation_command: ls -la .github/workflows/
+
+  - rule_id: CI-002
+    pillar: ci
+    layer: p2_backend
+    title: Rolling 20-Run CI Pass Rate >= 90%
+    description: Default-branch CI workflows must sustain >= 90% pass rate over the trailing 20 completed runs (warn 70-89%, fail < 70%).
+    severity: high
+    weight: 15
+    applicable_when:
+      categories: [service, library, cli]
+      requires_ci: true
+    remediation_hint: Inspect failing or flaky CI steps and add concurrency cancellation and deterministic test fixtures.
+    remediation_command: npm test && npm run lint && npm run typecheck
+
+  - rule_id: SEC-001
+    pillar: security
+    layer: p4_deps
+    title: Zero Critical Security Advisories
+    description: Zero open critical Dependabot, SARIF, or OSV security advisories are permitted on the default branch.
+    severity: critical
+    weight: 20
+    applicable_when:
+      categories: [service, library, cli, spec]
+    remediation_hint: Upgrade affected dependencies to patched versions or document a time-bounded compensating control waiver.
+    remediation_command: npm audit --audit-level=critical
+
+  - rule_id: SEC-002
+    pillar: security
+    layer: p4_deps
+    title: Zero Unaddressed High Security Advisories
+    description: Zero open high-severity security advisories (warn 1-2, fail >= 3).
+    severity: high
+    weight: 10
+    applicable_when:
+      categories: [service, library, cli, spec]
+    remediation_hint: Run dependency audit, apply minor/patch security upgrades, and verify lockfile integrity.
+    remediation_command: npm audit --audit-level=high
+
+  - rule_id: SEC-003
+    pillar: security
+    layer: p4_secrets
+    title: SECURITY.md & Protected Default Branch
+    description: Repository defines SECURITY.md private vulnerability disclosure and enables default-branch protection.
+    severity: medium
+    weight: 5
+    applicable_when:
+      categories: [service, library, cli, spec]
+    remediation_hint: Publish SECURITY.md and enable a main branch ruleset requiring pull requests and green status checks.
+    remediation_command: test -s SECURITY.md && echo "SECURITY.md present"
+
+  - rule_id: DOC-001
+    pillar: docs
+    layer: p4_licenses
+    title: Valid OSI / Apache-2.0 License
+    description: Repository includes a valid SPDX LICENSE file aligned with project licensing policy.
+    severity: high
+    weight: 10
+    applicable_when:
+      categories: [service, library, cli, spec]
+    remediation_hint: Add a canonical LICENSE file (Apache-2.0 for public AAA repositories) at the repository root.
+    remediation_command: head -n 5 LICENSE
+
+  - rule_id: DOC-002
+    pillar: docs
+    layer: p1_repo
+    title: Non-Stub README, CONTRIBUTING & Canonical Master Plan
+    description: Repository maintains substantive README.md (>= 500 bytes), CONTRIBUTING.md, and docs/MASTER_PLAN.md.
+    severity: medium
+    weight: 10
+    applicable_when:
+      categories: [service, library, cli, spec]
+    remediation_hint: Expand README.md with setup quickstart, architecture overview, and links to CONTRIBUTING.md and docs/MASTER_PLAN.md.
+    remediation_command: wc -c README.md CONTRIBUTING.md docs/MASTER_PLAN.md
+
+  - rule_id: DOC-003
+    pillar: docs
+    layer: p1_repo
+    title: Feature Checklist & Test Evidence Freshness
+    description: Repository tracks capabilities in dev/FEATURES.md and verified runs in dev/TEST-RESULTS.md.
+    severity: low
+    weight: 5
+    applicable_when:
+      categories: [service, library, cli]
+    remediation_hint: Update dev/FEATURES.md issue links and record the latest verified commit SHA and CI command logs in dev/TEST-RESULTS.md.
+    remediation_command: node scripts/check-features-links.mjs
+
+  - rule_id: DEP-001
+    pillar: deployment
+    layer: p3_containers
+    title: Hetzner EU Target & Zero Unapproved Serverless Drift
+    description: Deployable services specify DEPLOYMENT_TARGET.md targeting Hetzner EU with non-root containers and zero vercel.json/.vercel drift.
+    severity: high
+    weight: 10
+    applicable_when:
+      categories: [service]
+    remediation_hint: Remove prohibited vercel.json/.vercel artifacts, document Hetzner EU cutover/rollback in DEPLOYMENT_TARGET.md, and run containers as non-root UID 10001.
+    remediation_command: test -f DEPLOYMENT_TARGET.md && test ! -e vercel.json && test ! -d .vercel
+
+  - rule_id: RDM-001
+    pillar: roadmap
+    layer: p1_repo
+    title: Labeled Stage-Gate & Feature Roadmap Issues
+    description: Open roadmap issues prefixed with [S*-*], [FEAT-*], or [SPEED-*] must carry non-empty GitHub labels.
+    severity: low
+    weight: 5
+    applicable_when:
+      categories: [service, library, cli, spec]
+    remediation_hint: Apply priority, domain, and stage labels to all open [S*-*] and [FEAT-*] tracking issues.
+    remediation_command: gh issue list --state open --json number,title,labels
+
+  - rule_id: P1-GO-01
+    pillar: ci
+    layer: p1_go
+    title: Go Static Analysis & Race Tests
+    description: Repositories containing Go modules must run golangci-lint and go test -race cleanly (N/A for non-Go stacks).
+    severity: medium
+    weight: 5
+    applicable_when:
+      languages_any: [go]
+    remediation_hint: Run golangci-lint run and go test -race ./... in CI for Go services.
+    remediation_command: go test -race ./...
+
+  - rule_id: P1-PY-01
+    pillar: ci
+    layer: p1_python
+    title: Python Quality Gate (ruff, mypy, pytest-cov)
+    description: Repositories containing Python modules must configure ruff, mypy, and pytest-cov (N/A for pure Node/TS stacks without Python).
+    severity: medium
+    weight: 5
+    applicable_when:
+      languages_any: [python]
+    remediation_hint: Add pyproject.toml and run ruff check, mypy, and pytest --cov in CI.
+    remediation_command: ruff check . && mypy . && pytest --cov
+
+  - rule_id: AGT-001
+    pillar: security
+    layer: p4_code
+    title: AI Agent Instruction Safety & Deployment Alignment
+    description: Checked-in AGENTS.md, CLAUDE.md, or .mcp.json configs must match DEPLOYMENT_TARGET.md and contain zero secrets or private literals.
+    severity: medium
+    weight: 5
+    applicable_when:
+      requires_agent_configs: true
+    remediation_hint: Scrub private literals, unsafe force-push instructions, and serverless deploy hints from checked-in agent configuration files.
+    remediation_command: rg -n "vercel|ghp_|github_pat_" AGENTS.md CLAUDE.md .mcp.json
+
+  - rule_id: EOL-001
+    pillar: security
+    layer: p4_deps
+    title: Active Supported Runtime & Base Image Versions
+    description: Declared Node/Python/Go runtimes, Dockerfile base images, and GitHub Actions must not use past-EOL versions.
+    severity: high
+    weight: 10
+    applicable_when:
+      categories: [service, library, cli]
+    remediation_hint: Upgrade runtime engines and Dockerfile FROM base tags to active LTS releases at least 90 days before EOL.
+    remediation_command: node --version
+
+  - rule_id: LIC-001
+    pillar: docs
+    layer: p4_licenses
+    title: Apache-2.0 Dependency License Compatibility
+    description: Production dependencies must use permissive licenses compatible with Apache-2.0 (rejecting GPL/AGPL/SSPL or unknown licenses).
+    severity: high
+    weight: 10
+    applicable_when:
+      categories: [service, library, cli]
+    remediation_hint: Replace incompatible copyleft packages with permissive Apache-2.0, MIT, BSD, or ISC alternatives.
+    remediation_command: npm run check:licenses

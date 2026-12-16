@@ -1,0 +1,146 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Build, Typecheck, Lint & Unit/Integration Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.24.0"
+          cache: npm
+
+      - name: Install workspace dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install --no-audit --no-fund
+            node scripts/generate-notices.mjs
+          fi
+
+      - name: Build packages, server, CLI, and web SPA
+        run: npm run build
+
+      - name: TypeScript strict typecheck
+        run: npm run typecheck
+
+      - name: ESLint & Stylelint
+        run: npm run lint
+
+      - name: Knip dead-code & dependency-cruiser architecture checks
+        run: |
+          npm run knip
+          npm run depcruise
+
+      - name: Vitest suite with coverage thresholds
+        run: |
+          node --test test/speed-hygiene.test.mjs
+          npm run test:coverage
+
+      - name: Portfolio compliance, bundle budget & hygiene invariants
+        run: |
+          npm run check:bundle-budget
+          npm run check:sanitization
+          npm run check:features-links
+          npm run check:doc-links
+          npm run check:invariants
+          npm run check:licenses
+          npm run check:notices
+          npm run verify:test-results
+          node packages/cli/dist/standardsctl.js check-repo --path . --format markdown --min-score 75
+
+      - name: Upload generated package-lock.json and THIRD_PARTY_NOTICES
+        uses: actions/upload-artifact@v4
+        with:
+          name: lockfile-and-notices
+          path: |
+            package-lock.json
+            docs/THIRD_PARTY_NOTICES.md
+          retention-days: 3
+
+  python-gate:
+    name: Python Gate (ruff, mypy, pytest-cov)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Python linters & test runner
+        run: pip install --no-cache-dir ruff mypy pytest pytest-cov
+      - name: Run ruff, mypy & pytest-cov
+        run: |
+          ruff check scripts
+          mypy scripts/tests
+          pytest --cov=scripts --cov-report=term-missing
+
+  infra-and-docs-lint:
+    name: Infra & Docs Quality (hadolint, shellcheck, yamllint, actionlint, markdownlint, jscpd)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.24.0"
+      - name: Run shellcheck & yamllint
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends shellcheck yamllint sqlite3
+          shellcheck ops/hetzner/backup.sh ops/hetzner/scripts/host-profile.sh scripts/verify-sqlite-restore.sh scripts/hetzner-smoke.sh
+          yamllint -d "{extends: relaxed, rules: {line-length: {max: 180}}}" .github/workflows packages/schema/rules/default-rules.yaml ops/hetzner/compose.hetzner.yml ops/hetzner/targets.example.yaml
+      - name: Run hadolint on Hetzner Dockerfile
+        run: docker run --rm -i hadolint/hadolint:v2.12.0 < ops/hetzner/Dockerfile
+      - name: Run actionlint on GitHub workflows
+        run: docker run --rm -v "${{ github.workspace }}:/repo" -w /repo rhysd/actionlint:latest
+      - name: Run markdownlint-cli2 & jscpd
+        run: |
+          npx --yes markdownlint-cli2 "README.md" "CONTRIBUTING.md" "SECURITY.md" "docs/**/*.md" "dev/**/*.md"
+          npx --yes jscpd --min-tokens 100 --threshold 10 --silent packages apps
+
+  e2e-and-perf:
+    name: Playwright E2E, Axe WCAG 2.2 AA, SQLite Restore & Heap Soak
+    runs-on: ubuntu-latest
+    needs: [quality]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.24.0"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Run Playwright E2E + Axe WCAG 2.2 AA
+        run: npm run test:e2e
+      - name: Verify SQLite WAL backup/restore drill & performance benchmarks
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends sqlite3
+          bash scripts/verify-sqlite-restore.sh
+          npm run bench:db
+          npm run soak:heap
+          npm run profile:cpu
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7

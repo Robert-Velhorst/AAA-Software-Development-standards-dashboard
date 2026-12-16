@@ -1,0 +1,30 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/*.mjs", "playwright.config.ts", "vitest.config.ts", "test/*.mjs"]
+    },
+    "packages/schema": {
+      "entry": ["src/index.ts", "tests/**/*.ts"]
+    },
+    "packages/cli": {
+      "entry": ["src/aaa-cli.ts", "src/standardsctl.ts", "tests/**/*.ts"]
+    },
+    "apps/server": {
+      "entry": [
+        "src/index.ts",
+        "src/scripts/*.ts",
+        "tests/**/*.ts"
+      ]
+    },
+    "apps/web": {
+      "entry": ["src/main.tsx", "tests/**/*.ts", "tests/**/*.tsx", "e2e/**/*.ts"]
+    }
+  },
+  "ignore": ["docs/**", "scripts/monthly_version_updater.py", "perf/**"],
+  "ignoreDependencies": [
+    "@vitest/coverage-v8",
+    "stylelint-config-standard",
+    "jsdom"
+  ]
+}

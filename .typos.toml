@@ -1,0 +1,22 @@
+[default.extend-words]
+# Intentional Dutch & domain abbreviations in bilingual docs and code
+hel = "hel"
+als = "als"
+te = "te"
+van = "van"
+het = "het"
+een = "een"
+inlog = "inlog"
+beheer = "beheer"
+waivers = "waivers"
+stdout = "stdout"
+nojekyll = "nojekyll"
+ser = "ser"
+
+[files]
+extend-exclude = [
+  "docs/MASTER_PLAN.md",
+  "dev/FEATURES.md",
+  "scripts/monthly_version_updater.py",
+  "package-lock.json"
+]
