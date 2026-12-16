@@ -1,0 +1,25 @@
+version: "1.0"
+repositories:
+  - slug: example-org/example-repo-a
+    display_name: Example Reference Service
+    visibility: public
+    category: service
+    default_branch: main
+    expected_hosting: hetzner
+    depends_on:
+      - example-org/core-sdk
+  - slug: example-org/core-sdk
+    display_name: Core Compliance SDK
+    visibility: public
+    category: library
+    default_branch: main
+    expected_hosting: na
+    depends_on: []
+  - slug: example-org/cli-toolkit
+    display_name: Standards CLI Toolkit
+    visibility: public
+    category: cli
+    default_branch: main
+    expected_hosting: local
+    depends_on:
+      - example-org/core-sdk

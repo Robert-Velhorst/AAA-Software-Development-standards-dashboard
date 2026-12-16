@@ -148,6 +148,7 @@ Multi-repository engineering teams accumulate silent technical debt faster than 
 Because `AAA` currently contains `0` LOC, the following operational mechanics define the exact runtime behavior to be implemented across Directives `DIR-00`–`DIR-08` (`#5`–`#11`).
 
 #### Flow A: Fail-Closed Bootstrap & Runtime Configuration
+
 1. On process start, the server reads environment variables and mounts the runtime config directory (`/data` on Hetzner, `./.local-dev` locally, both excluded from git via `.gitignore`).
 2. Startup validation asserts:
    - `AAA_ENV=production` (`v1`): requires non-empty `AAA_SESSION_SECRET` (`>= 32` random bytes), valid `AAA_OPERATOR_PASSWORD_HASH` (Argon2id/scrypt), and a reachable `AAA_TARGETS_PATH` (or initialized `repositories` table). Missing any required security variable aborts startup with exit code `1`. *(OIDC federation is explicitly deferred to `v2+`.)*
@@ -155,12 +156,14 @@ Because `AAA` currently contains `0` LOC, the following operational mechanics de
 3. SQLite opens in WAL mode (`PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;`), applies versioned SQL migrations cleanly inside a transaction, and binds strictly to loopback (`127.0.0.1:8080` in Docker behind Caddy TLS).
 
 #### Flow B: Operator Authentication & Access Control (`v1` Argon2id/scrypt; OIDC Deferred to `v2+`)
+
 1. Unauthenticated requests to `/`, `/api/v1/dashboard/*`, `/api/v1/repos/*`, or `/api/v1/events/stream` receive `401 Unauthorized` (API) or redirect to `/login` (browser). Only `/api/healthz` (returning minimal `{"status":"ok","db":"ok"}` without version/repo leakage) and `/login` are unauthenticated.
 2. Operator submits credentials to `POST /api/v1/auth/login` (rate-limited: max `5` attempts per `15` minutes per IP + exponential lockout).
 3. On Argon2id/scrypt hash verification, the server issues an `HttpOnly`, `Secure`, `SameSite=Strict` session cookie backed by a server-side SHA-256 hashed session token in `operator_sessions` (default `12h` idle / `7d` absolute expiry) plus a synchronizer CSRF token for all `POST`/`PUT`/`PATCH`/`DELETE` routes.
 4. `v2+` OIDC extension path (out of scope for `v1` MVP): adds `OIDC_ISSUER_URL`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, and `OIDC_REDIRECT_URI` with PKCE `GET /api/v1/auth/oidc/login` + `GET /api/v1/auth/oidc/callback` and `oidc_subject` column migration on `operator_sessions`.
 
 #### Flow C: GitHub Repository, CI, Security & ProjectV2 Ingestion (`#7 [S3-01]`)
+
 1. Triggered either by the internal scheduler (default every `15` minutes for fast CI/PR checks, every `60` minutes for full docs/advisories/ProjectV2 sweeps) or manually via `POST /api/v1/sync/run` (operator UI button / CLI).
 2. If `AAA_INGESTION_PAUSED=true`, scheduled runs log a skipped entry and return safely.
 3. The ingestion worker loads active target repositories from runtime `targets.yaml` / `repositories` table (never hardcoded in source).
@@ -176,11 +179,13 @@ Because `AAA` currently contains `0` LOC, the following operational mechanics de
 5. The Standards Rule Engine evaluates each repository against declarative rules in `default-rules.yaml`, computes deterministic weighted compliance scores (`0–100`) and pillar sub-scores, and commits a snapshot atomically inside SQLite. Single-repo `404` or `5xx` errors quarantine cleanly into `repo_sync_error` without aborting sibling repos.
 
 #### Flow D: External Snapshot & 4-Pillar Audit Import (`PortfolioSnapshotImportV1`)
+
 1. Because GitHub APIs cannot observe local uncommitted git worktree changes or offline 4-Pillar verification suites (`p1_*`..`p4_*`), external CI jobs or local collector CLI scripts push authenticated JSON payloads to `POST /api/v1/imports/snapshot` using a dedicated scoped machine bearer token (`AAA_SNAPSHOT_IMPORT_TOKEN_HASH`) or operator session + CSRF.
 2. Payload validates strictly against `PortfolioSnapshotImportV1` (Zod schema).
 3. Validated data updates `four_pillar_audits` and `worktree_state` (`clean` / `dirty`) inside SQLite with explicit source attribution (`github_api` vs `snapshot_import`).
 
 #### Flow E: Compliance Dashboard, Drilldown & `VG-01` Triage (`#8 [S5-01]`)
+
 1. Operator opens the web UI:
    - **KPI Strip:** Total tracked repos, Mean Compliance Score, Repos with Critical/High Advisories, Failing CI Repos, Hetzner Drift Violations, Stale/Error Sync Warnings.
    - **Filterable Portfolio Matrix:** Sort/filter by compliance tier (`Red 0–59`, `Amber 60–84`, `Green 85–100`), hosting compliance, open advisories, CI status, or stage/category tag.
@@ -686,6 +691,7 @@ Synced to `detailed_repo_status.json` and `live_commits_20261126.json` at `HEAD 
 Execute directives strictly in priority order. Never proceed to `DIR-08` until `DIR-00` through `DIR-07` pass verification. Module paths under `packages/schema/` and `apps/server/` reflect the **Provisional Primary Default Stack (`Node.js 22 + Fastify 5 + SQLite WAL + React 19 + Caddy 2`)** pending `#5 [S0-01]` `ADR-0001` ratification (or equivalent `apps/server/` Go modules if ADR-0001 chooses Go). Every test fixture and screenshot MUST use 100% synthetic repository names (`example-org/example-repo-a`, `example-org/portfolio-service-1`).
 
 #### `DIR-00`: Immediate Repository Governance & Sanitization Hygiene (`[FEAT-HYG-01]`, `STD-08`)
+
 - **Target:** Repository settings + `CODE_OF_CONDUCT.md` + GitHub issues `#5`–`#11` + `.github/workflows/ci.yml` + `docs/MASTER_PLAN.md`.
 - **Implementation:**
   1. Confirm and maintain `docs/MASTER_PLAN.md`, `PROJECT_DIRECTION.md`, `dev/FEATURES.md`, `CODE_OF_CONDUCT.md` (scrubbed `2026-11-25`), and all `125` issues (incl. scrubbed `#30`) strictly free of private repository names, internal server IP addresses, private Drive URLs/IDs, or personal emails.
@@ -695,6 +701,7 @@ Execute directives strictly in priority order. Never proceed to `DIR-08` until `
 - **Verification:** `gh issue list --json number,labels` shows non-empty labels on `#5`–`#11` and automated `rg` + `gitleaks` checks confirm `0` private-data leaks across tracked files and issues.
 
 #### `DIR-01`: Stack Ratification (`ADR-0001`), Standards Schema & CI Baseline (`#5 [S0-01]`, `#13`, `#31`)
+
 - **Target Files:** `docs/adr/0001-runtime-stack.md`, `README.md`, `package.json`, `packages/schema/*`, `.github/workflows/ci.yml`, `.gitignore`.
 - **Implementation:**
   1. Author `docs/adr/0001-runtime-stack.md` formally ratifying `Node.js 22 LTS + Fastify 5 + SQLite WAL + React 19 + Vite + Zod` (or locking the optional `Go` backend swap while recording exact `N/A` 4-Pillar layers from §5.5).
@@ -705,6 +712,7 @@ Execute directives strictly in priority order. Never proceed to `DIR-08` until `
 - **Verification:** `npm ci && npm run lint && npm run typecheck && npm test` exits `0` cleanly in GitHub Actions.
 
 #### `DIR-02`: Authentication (`v1` Argon2id/scrypt), Fail-Closed Guards, Security Headers & Secret Isolation (`#6 [S1-01]`, `#34`, `#35`)
+
 - **Target Files:** `apps/server/src/config/env.ts`, `apps/server/src/auth/*`, `apps/server/src/plugins/security.ts`, `apps/server/src/db/migrations/0001_init.sql`.
 - **Implementation:**
   1. Implement strict `env.ts` Zod validator enforcing fail-closed startup in `production` when `AAA_SESSION_SECRET` (`>= 32B`) or `AAA_OPERATOR_PASSWORD_HASH` is absent *(keeping OIDC deferred cleanly to `v2+`)*.
@@ -714,6 +722,7 @@ Execute directives strictly in priority order. Never proceed to `DIR-08` until `
 - **Verification:** Vitest integration tests confirm: (a) prod boot exits `1` on missing secret, (b) unauthenticated `/api/v1/dashboard/summary` returns `401`, (c) CSRF-missing `POST` returns `403`, (d) login lockout activates after `5` bad attempts, and (e) CSP/HSTS/XFO headers exist on responses.
 
 #### `DIR-03`: GitHub REST/GraphQL, CI, Advisory, Deployment Drift & ProjectV2 Ingestion (`#7 [S3-01]`, `[FEAT-ING-10]`, `#17`, `#18`, `#22`, `#36`)
+
 - **Target Files:** `apps/server/src/github/*`, `apps/server/src/engine/evaluator.ts`, `apps/server/src/routes/sync.ts`.
 - **Implementation:**
   1. Build GitHub HTTP client supporting `ETag` caching (`304`), `X-RateLimit-Remaining <= 150` circuit breaker, outbound host allowlist (`api.github.com`), and read-only scope check (`0` write scopes).
@@ -723,6 +732,7 @@ Execute directives strictly in priority order. Never proceed to `DIR-08` until `
 - **Verification:** Integration suite against a local mock GitHub HTTP/GraphQL server validates `304` caching, circuit-breaker activation, `vercel.json` drift detection, unlabeled `[S*-01]` issue detection, and `100%` deterministic compliance scores.
 
 #### `DIR-04`: External Portfolio Snapshot & 4-Pillar Audit JSON Importer (`#37`, `#19`)
+
 - **Target Files:** `apps/server/src/imports/snapshot.ts`, `apps/server/src/routes/imports.ts`.
 - **Implementation:**
   1. Implement `POST /api/v1/imports/snapshot` authenticated via `AAA_SNAPSHOT_IMPORT_TOKEN_HASH` (timing-safe comparison) or operator session + CSRF.
@@ -731,6 +741,7 @@ Execute directives strictly in priority order. Never proceed to `DIR-08` until `
 - **Verification:** Integration test confirms valid synthetic `21`-layer (`17` Applicable / `4` N/A) payload persists and reflects in `/api/v1/repos/{owner}/{name}`, while invalid schemas return `400` and invalid bearer tokens return `401`.
 
 #### `DIR-05`: Standards Compliance Dashboard UI, Per-Repo Drilldown & `VG-01` Triage Flow (`#8 [S5-01]`, `[FEAT-UI-01]`, `[FEAT-REM-03]`, `VG-01`)
+
 - **Target Files:** `apps/web/src/*`, `apps/server/src/routes/dashboard.ts`, `apps/server/src/routes/repos.ts`.
 - **Implementation:**
   1. Implement `/api/v1/dashboard/summary`, `/api/v1/repos`, `/api/v1/repos/{owner}/{name}`, `DELETE /api/v1/repos/{owner}/{name}`, and `/api/v1/standards/rules`.
@@ -740,6 +751,7 @@ Execute directives strictly in priority order. Never proceed to `DIR-08` until `
 - **Verification:** `vite build` succeeds cleanly with `0` TypeScript errors, `0` unused exports (`knip`), and JS bundle `<= 250 KB` gzipped.
 
 #### `DIR-06`: Hetzner Production Container, Caddy TLS, Backups & Monitoring (`#9 [S7-01]`, `#40`, `#41`)
+
 - **Target Files:** `ops/hetzner/Dockerfile`, `ops/hetzner/compose.hetzner.yml`, `ops/hetzner/Caddyfile`, `ops/hetzner/backup.sh`, `ops/hetzner/targets.example.yaml`, `docs/HETZNER_DEPLOY.md`.
 - **Implementation:**
   1. Author multi-stage non-root `Dockerfile` (`USER 10001`), `compose.hetzner.yml` (verifying `<= 256 MB` steady-state RAM), and `Caddyfile` with TLS + security headers.
@@ -749,6 +761,7 @@ Execute directives strictly in priority order. Never proceed to `DIR-08` until `
 - **Verification:** `docker build` + `Trivy` scan passes `0` critical/high OS CVEs; `docker compose -f ops/hetzner/compose.hetzner.yml up -d` passes `/api/healthz`; backup/restore drill restores synthetic DB cleanly with SHA-256 + `PRAGMA integrity_check`; `dev/TEST-RESULTS.md` updated.
 
 #### `DIR-07`: Playwright E2E, WCAG 2.2 AA & Timed `VG-01` Verification (`#10 [S8-01]`, `#43`, `VG-01`)
+
 - **Target Files:** `apps/web/e2e/*.spec.ts`, `.github/workflows/ci.yml`.
 - **Implementation:**
   1. Write Playwright E2E suite booting `AAA` in `AAA_ENV=synthetic` mode against seeded synthetic repositories: login flow, exception-first filtering/sorting, manual sync trigger against mock GitHub server, per-repo drilldown + copyable remediation hint copy check, waiver flow, and logout.
@@ -757,6 +770,7 @@ Execute directives strictly in priority order. Never proceed to `DIR-08` until `
 - **Verification:** `npx playwright test` passes `100%` in CI; update `dev/FEATURES.md` checkboxes and `dev/TEST-RESULTS.md` with exact commit SHA and workflow evidence.
 
 #### `DIR-08`: Gate 3 Optimization — Zero-Wait SWR, SSE Live Push, Sub-10ms Queries & HTTP/3 (`#11 [SPEED-01]`, `[FEAT-EVT-01]`)
+
 - **Target Files:** `apps/server/src/events/sse.ts`, `apps/server/tests/perf.bench.ts`, `apps/web/src/api/client.ts`, `deploy/hetzner/Caddyfile.hetzner`, `docs/SPEED_STANDARDS_2026.md`, `.github/workflows/ci.yml`.
 - **Implementation (ONLY after `DIR-01`–`DIR-07` pass):**
   1. Implement authenticated `GET /api/v1/events/stream` SSE emitter broadcasting incremental `repo_updated` and `sync_completed` events with `flush_interval -1` in Caddy.

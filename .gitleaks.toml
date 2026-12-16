@@ -1,0 +1,19 @@
+title = "AAA Gitleaks Policy"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Synthetic example-org fixtures, SHA-256 test digests, and test fixture tokens"
+paths = [
+  '''^packages/schema/src/fixtures/''',
+  '''^apps/server/tests/''',
+  '''^packages/cli/tests/''',
+  '''^apps/web/e2e/'''
+]
+regexes = [
+  '''ghp_synthetic[A-Za-z0-9_]+''',
+  '''github_pat_synthetic[A-Za-z0-9_]+''',
+  '''example-org/[a-z0-9-]+''',
+  '''Argon2id/scrypt'''
+]

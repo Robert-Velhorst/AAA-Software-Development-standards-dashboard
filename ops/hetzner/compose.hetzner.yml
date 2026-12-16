@@ -1,0 +1,68 @@
+services:
+  aaa-server:
+    build:
+      context: ../..
+      dockerfile: ops/hetzner/Dockerfile
+    image: ghcr.io/robert-velhorst/aaa-standards-dashboard:latest
+    container_name: aaa-server
+    restart: unless-stopped
+    user: "10001:10001"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    env_file:
+      - /opt/aaa/.env.prod
+    environment:
+      NODE_ENV: production
+      AAA_ENV: production
+      AAA_DEMO_MODE: "false"
+      AAA_HOST: 0.0.0.0
+      AAA_PORT: "8080"
+      AAA_DB_PATH: /data/aaa.sqlite
+      AAA_TARGETS_PATH: /config/targets.yaml
+      AAA_BACKUP_STATUS_PATH: /data/backup-status.json
+    volumes:
+      - /opt/aaa/data:/data:rw
+      - /opt/aaa/config:/config:ro
+      - /opt/aaa/secrets:/secrets:ro
+    networks:
+      - aaa_internal
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 768M
+
+  caddy:
+    image: caddy:2.9.1-alpine
+    container_name: aaa-caddy
+    restart: unless-stopped
+    depends_on:
+      - aaa-server
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - aaa_internal
+
+networks:
+  aaa_internal:
+    driver: bridge
+
+volumes:
+  caddy_data:
+  caddy_config:

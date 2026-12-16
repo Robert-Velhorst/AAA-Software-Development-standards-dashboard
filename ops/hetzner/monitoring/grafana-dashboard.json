@@ -1,0 +1,31 @@
+{
+  "title": "AAA Standards Dashboard (Hetzner EU)",
+  "schemaVersion": 39,
+  "version": 1,
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Portfolio Mean Compliance Score (%)",
+      "targets": [{ "expr": "aaa_portfolio_mean_score" }]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "GitHub API Rate Limit Remaining",
+      "targets": [{ "expr": "aaa_github_rate_limit_remaining" }]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Active SSE Clients",
+      "targets": [{ "expr": "aaa_active_sse_clients" }]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "HTTP Request Rate by Status",
+      "targets": [{ "expr": "sum by (status) (rate(aaa_http_requests_total[5m]))" }]
+    }
+  ]
+}

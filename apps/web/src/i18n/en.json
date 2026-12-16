@@ -1,0 +1,48 @@
+{
+  "appTitle": "AAA Standards Dashboard",
+  "appSubtitle": "Passive Read-Only Compliance Scoreboard",
+  "sandboxBadge": "Synthetic Sandbox Mode",
+  "nav": {
+    "portfolio": "Portfolio & Matrix",
+    "standards": "Standards & Policy",
+    "fleet": "Fleet Operations",
+    "print": "Executive Print Brief"
+  },
+  "actions": {
+    "syncNow": "Sync Portfolio Now",
+    "syncing": "Syncing...",
+    "exportCsv": "Export CSV",
+    "exportJson": "Evidence JSON",
+    "commandPalette": "Command Palette (Ctrl+K)",
+    "logout": "Sign Out",
+    "login": "Sign In",
+    "compareSelected": "Compare Selected (2)",
+    "copyCommand": "Copy Fix Command",
+    "copied": "Copied",
+    "saveView": "Save Current Filter View",
+    "close": "Close",
+    "createWaiver": "Create Waiver",
+    "revoke": "Revoke",
+    "dryRun": "Dry-Run What-If Impact",
+    "publishPolicy": "Publish Policy Revision",
+    "generateDigest": "Regenerate Digest"
+  },
+  "kpi": {
+    "meanScore": "Portfolio Mean Score",
+    "tiers": "Tier Distribution",
+    "criticalAdvisories": "Critical Advisories",
+    "activeWaivers": "Active Waivers",
+    "unlabeledRoadmap": "Unlabeled Roadmap Issues",
+    "vercelDrift": "Hetzner / Drift Flags"
+  },
+  "views": {
+    "matrix": "Compliance Heatmap Matrix",
+    "table": "Portfolio Scoreboard Table"
+  },
+  "login": {
+    "heading": "Operator Sign-In",
+    "username": "Operator Username",
+    "password": "Password",
+    "demoHint": "Synthetic sandbox login: username operator, password synthetic-demo"
+  }
+}

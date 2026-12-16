@@ -1,0 +1,56 @@
+# Dependencies & build artifacts
+node_modules/
+dist/
+build/
+coverage/
+.turbo/
+
+# Environment & runtime secrets (DIR-00)
+.env
+.env.*
+!.env.example
+runtime/
+targets.yaml
+targets.yml
+targets.json
+snapshots/
+backups/
+.local-dev/
+data/
+/run/
+
+# SQLite databases & journals
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite3-shm
+*.sqlite3-wal
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Test & profiling artifacts
+playwright-report/
+test-results/
+blob-report/
+*.cpuprofile
+*.heapsnapshot
+*.sarif
+sbom*.json
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo

@@ -1,0 +1,51 @@
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 4 * * 1"
+
+permissions:
+  contents: read
+  security-events: write
+
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets-and-deps:
+    name: Gitleaks, TruffleHog, npm audit, OSV-Scanner, Trivy & Semgrep
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.24.0"
+          cache: npm
+
+      - name: Gitleaks secret scan
+        run: docker run --rm -v "${{ github.workspace }}:/repo" zricethezav/gitleaks:latest git /repo --config /repo/.gitleaks.toml --verbose
+
+      - name: TruffleHog secret hygiene scan
+        run: docker run --rm -v "${{ github.workspace }}:/workdir" trufflesecurity/trufflehog:latest git file:///workdir --only-verified --fail
+
+      - name: Production npm audit (high+)
+        run: |
+          npm ci --omit=dev --ignore-scripts
+          npm audit --omit=dev --audit-level=high
+
+      - name: OSV-Scanner lockfile check
+        run: docker run --rm -v "${{ github.workspace }}:/src" ghcr.io/google/osv-scanner:latest scan --lockfile=/src/package-lock.json
+
+      - name: Trivy filesystem vulnerability & config scan
+        run: docker run --rm -v "${{ github.workspace }}:/work" aquasec/trivy:latest fs --scanners vuln,misconfig --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 /work
+
+      - name: Semgrep SAST scan
+        run: docker run --rm -v "${{ github.workspace }}:/src" semgrep/semgrep:latest semgrep scan --config p/typescript --error /src/packages /src/apps

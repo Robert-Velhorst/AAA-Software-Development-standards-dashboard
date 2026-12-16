@@ -1,0 +1,13 @@
+[Unit]
+Description=AAA Standards Dashboard SQLite WAL Backup & Restore Drill
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=10001
+Group=10001
+ExecStart=/opt/aaa/ops/hetzner/backup.sh
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

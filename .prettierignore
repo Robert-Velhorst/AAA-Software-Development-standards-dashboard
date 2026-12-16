@@ -1,0 +1,10 @@
+node_modules
+dist
+coverage
+package-lock.json
+docs/MASTER_PLAN.md
+docs/index.html
+docs/site.css
+dev/FEATURES.md
+dev/TEST-RESULTS.md
+scripts/monthly_version_updater.py

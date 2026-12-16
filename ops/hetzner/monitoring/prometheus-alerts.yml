@@ -1,0 +1,26 @@
+groups:
+  - name: aaa-standards-dashboard
+    rules:
+      - alert: AaaPortfolioMeanDropped
+        expr: aaa_portfolio_mean_score < 70
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Portfolio mean compliance score below 70%"
+
+      - alert: AaaGithubRateLimitLow
+        expr: aaa_github_rate_limit_remaining < 200
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "GitHub API rate limit approaching safety circuit-breaker floor"
+
+      - alert: AaaSyncFailures
+        expr: increase(aaa_sync_runs_total{status="failed"}[1h]) > 1
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Repeated AAA passive collection sweep failures"
