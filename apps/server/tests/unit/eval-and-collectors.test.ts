@@ -82,7 +82,7 @@ describe('Compliance Evaluator & Security Primitives', () => {
 
     expect(() =>
       assertAllowedOutboundUrl('https://169.254.169.254/latest/meta-data', ['api.github.com'], false),
-    ).toThrow(/Host not in outbound allowlist|Private/);
+    ).toThrow(/Host not in outbound allowlist|private or loopback/i);
 
     expect(() =>
       assertAllowedOutboundUrl('https://evil.example.com/hook', ['api.github.com'], false),

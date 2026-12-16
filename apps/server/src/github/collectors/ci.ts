@@ -113,7 +113,7 @@ export function computeFlakeAndDurationStats(runs: ReadonlyArray<CiWorkflowRunRe
   const recoveredFlakes = completed.filter(
     (r) => r.conclusion === 'success' && r.runAttempt > 1,
   ).length;
-  const flakeIndex = Math.round((recoveredFlakes / completed.length) * 1000) / 1000;
+  const flakeIndex = Math.round((recoveredFlakes / completed.length) * 1000) / 10;
 
   const durations = completed.map((r) => Math.max(0, r.durationMs)).sort((a, b) => a - b);
   const totalMs = durations.reduce((acc, d) => acc + d, 0);
