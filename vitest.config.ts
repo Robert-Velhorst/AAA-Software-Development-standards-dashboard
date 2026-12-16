@@ -7,6 +7,7 @@ export default defineConfig({
       'packages/schema/tests/**/*.test.ts',
       'packages/cli/tests/**/*.test.ts',
       'apps/server/tests/**/*.test.ts',
+      'apps/server/tests/**/*.bench.ts',
       'apps/web/tests/**/*.test.{ts,tsx}',
     ],
     coverage: {
