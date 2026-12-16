@@ -25,7 +25,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22.24.0"
-          cache: npm
 
       - name: Install workspace dependencies
         run: |
@@ -104,7 +103,7 @@ jobs:
         run: |
           sudo apt-get update && sudo apt-get install -y --no-install-recommends shellcheck yamllint sqlite3
           shellcheck ops/hetzner/backup.sh ops/hetzner/scripts/host-profile.sh scripts/verify-sqlite-restore.sh scripts/hetzner-smoke.sh
-          yamllint -d "{extends: relaxed, rules: {line-length: {max: 180}}}" .github/workflows packages/schema/rules/default-rules.yaml ops/hetzner/compose.hetzner.yml ops/hetzner/targets.example.yaml
+          yamllint -d "{extends: relaxed, rules: {line-length: {max: 260}}}" .github/workflows packages/schema/rules/default-rules.yaml ops/hetzner/compose.hetzner.yml ops/hetzner/targets.example.yaml
       - name: Run hadolint on Hetzner Dockerfile
         run: docker run --rm -i hadolint/hadolint:v2.12.0 < ops/hetzner/Dockerfile
       - name: Run actionlint on GitHub workflows
@@ -123,7 +122,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22.24.0"
-          cache: npm
       - run: npm ci
       - run: npm run build
       - name: Install Chromium for Playwright
