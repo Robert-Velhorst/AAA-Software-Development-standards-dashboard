@@ -73,8 +73,9 @@ export const aaaApi = {
   getMatrix: () => swrGet<Record<string, unknown>>('/api/v1/matrix'),
   getViews: () => requestJson<{ views: Array<{ id: number; name: string; query: Record<string, unknown> }> }>('/api/v1/views'),
   saveView: (name: string, query: Record<string, unknown>) =>
-    requestJson('/api/v1/views', { method: 'POST', body: JSON.stringify({ name, query }) }),
-  deleteView: (id: number) => requestJson(`/api/v1/views/${id}`, { method: 'DELETE' }),
+    requestJson<Record<string, unknown>>('/api/v1/views', { method: 'POST', body: JSON.stringify({ name, query }) }),
+  deleteView: (id: number) =>
+    requestJson<Record<string, unknown>>(`/api/v1/views/${id}`, { method: 'DELETE' }),
   triggerSync: async (slug?: string) => {
     const res = await requestJson<Record<string, unknown>>('/api/v1/sync', {
       method: 'POST',
@@ -86,7 +87,7 @@ export const aaaApi = {
   getRepoDetail: (owner: string, repo: string) =>
     requestJson<Record<string, unknown>>(`/api/v1/repos/${owner}/${repo}`),
   createWaiver: async (payload: Record<string, unknown>) => {
-    const res = await requestJson('/api/v1/waivers', {
+    const res = await requestJson<Record<string, unknown>>('/api/v1/waivers', {
       method: 'POST',
       body: JSON.stringify(payload),
     });
@@ -94,7 +95,7 @@ export const aaaApi = {
     return res;
   },
   revokeWaiver: async (id: number) => {
-    const res = await requestJson(`/api/v1/waivers/${id}`, { method: 'DELETE' });
+    const res = await requestJson<Record<string, unknown>>(`/api/v1/waivers/${id}`, { method: 'DELETE' });
     invalidateCachePrefix('/api/v1/');
     return res;
   },
@@ -105,7 +106,7 @@ export const aaaApi = {
       body: JSON.stringify({ versionLabel, rulesYaml }),
     }),
   publishPolicy: async (rulesYaml: string, versionLabel: string) => {
-    const res = await requestJson('/api/v1/standards/publish', {
+    const res = await requestJson<Record<string, unknown>>('/api/v1/standards/publish', {
       method: 'POST',
       body: JSON.stringify({ versionLabel, rulesYaml }),
     });
@@ -123,9 +124,9 @@ export const aaaApi = {
   getSystemMetrics: () => requestJson<Record<string, unknown>>('/api/v1/system/metrics'),
   getAlerts: () => requestJson<Record<string, unknown>>('/api/v1/alerts'),
   createAlertChannel: (payload: Record<string, unknown>) =>
-    requestJson('/api/v1/alerts/channels', { method: 'POST', body: JSON.stringify(payload) }),
+    requestJson<Record<string, unknown>>('/api/v1/alerts/channels', { method: 'POST', body: JSON.stringify(payload) }),
   testAlertCooldown: (channelId: number, dedupeKey: string) =>
-    requestJson('/api/v1/alerts/test', { method: 'POST', body: JSON.stringify({ channelId, dedupeKey }) }),
+    requestJson<Record<string, unknown>>('/api/v1/alerts/test', { method: 'POST', body: JSON.stringify({ channelId, dedupeKey }) }),
   getAuditEvents: () => requestJson<{ events: Array<Record<string, unknown>> }>('/api/v1/audit-events'),
   previewLegacyImport: (file: File) => {
     const form = new FormData();

@@ -67,6 +67,7 @@ jobs:
           node packages/cli/dist/standardsctl.js check-repo --path . --format markdown --min-score 75
 
       - name: Upload generated package-lock.json and THIRD_PARTY_NOTICES
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: lockfile-and-notices
