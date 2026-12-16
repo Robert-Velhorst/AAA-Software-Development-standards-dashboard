@@ -136,6 +136,23 @@ describe('@aaa/cli Local Scanner, standardsctl & aaa-cli', () => {
 
       expect(await runStandardsCtl(['--help'])).toBe(0);
       expect(await runStandardsCtl(['nonexistent'])).toBe(1);
+
+      // Verify Python, Go, root Dockerfile, CLI bin, and AGENTS.md drift detection branches
+      const polyDir = join(dir, 'polyglot-cli');
+      mkdirSync(polyDir, { recursive: true });
+      writeFileSync(join(polyDir, 'package.json'), JSON.stringify({ name: 'poly', bin: './cli.js' }));
+      writeFileSync(join(polyDir, 'main.py'), 'print("ok")\n');
+      writeFileSync(join(polyDir, 'main.go'), 'package main\n');
+      writeFileSync(join(polyDir, 'Dockerfile'), 'FROM node:22-alpine\nUSER root\n');
+      writeFileSync(
+        join(polyDir, 'AGENTS.md'),
+        'Deploy on Vercel with ghp_synthetic1234567890abcdef\n',
+      );
+      const polyTel = collectLocalDirectoryTelemetry(polyDir);
+      expect(polyTel.repoCategory).toBe('cli');
+      expect(polyTel.languages).toEqual(['typescript', 'python', 'go']);
+      expect(polyTel.hasNonRootDockerfile).toBe(false);
+      expect(polyTel.agentConfigIssues.length).toBeGreaterThanOrEqual(2);
     } finally {
       stdoutSpy.mockRestore();
       stderrSpy.mockRestore();

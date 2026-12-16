@@ -8,6 +8,7 @@ import {
   loadEolCatalog,
   parseStandardsCatalogYaml,
   redactSecrets,
+  redactUnknown,
   sanitizeCsvCell,
   toFormulaSafeCsv,
 } from '../src/index.js';
@@ -58,6 +59,24 @@ describe('@aaa/schema contracts & sanitization', () => {
       ],
     });
     expect(invalid.success).toBe(false);
+
+    const overflowNa = PortfolioSnapshotImportV1Schema.safeParse({
+      schema_version: '1.0',
+      source_tool: 'portfolio-audit-cli',
+      generated_at: '2026-12-16T00:00:00Z',
+      repositories: [
+        {
+          ...first.snapshot21,
+          four_pillar: {
+            ...first.snapshot21.four_pillar,
+            needed_layers: 15,
+            confirmed_layers: 10,
+            na_layers: 10,
+          },
+        },
+      ],
+    });
+    expect(overflowNa.success).toBe(false);
   });
 
   it('enforces waiver bounds and justification requirements', () => {
@@ -78,6 +97,15 @@ describe('@aaa/schema contracts & sanitization', () => {
       expiresInDays: null,
     });
     expect(permanentRisk.success).toBe(false);
+
+    const missingCompensating = WaiverCreateRequestSchema.safeParse({
+      repoSlug: 'example-org/example-repo-a',
+      ruleId: 'SEC-001',
+      exceptionType: 'compensating_control',
+      justification: 'Missing compensating control note.',
+      expiresInDays: 14,
+    });
+    expect(missingCompensating.success).toBe(false);
   });
 
   it('emits identical sanitized synthetic portfolios deterministically', () => {
@@ -103,5 +131,13 @@ describe('@aaa/schema contracts & sanitization', () => {
     const csv = toFormulaSafeCsv(['repo', 'note'], [['example-org/a', '=1+1']]);
     expect(csv.startsWith('\uFEFF')).toBe(true);
     expect(csv).toContain('"\'=1+1"');
+
+    const obj = redactUnknown({
+      password: 'top',
+      items: [['ghs', 'synthetic1234567890'].join('_'), { authorization: 'Bearer abcdef123456', safe: 42, flag: false }],
+    }) as Record<string, unknown>;
+    expect(obj['password']).toBe('[REDACTED]');
+    expect(sanitizeCsvCell(null)).toBe('""');
+    expect(sanitizeCsvCell(42)).toBe('"42"');
   });
 });

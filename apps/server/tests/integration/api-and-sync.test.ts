@@ -102,6 +102,13 @@ describe('Full Server API, Auth, Sync, Analytics & Security Boundaries', () => {
       });
       expect(port304.statusCode).toBe(304);
 
+      const portFiltered = await ctx.app.inject({
+        method: 'GET',
+        url: '/api/v1/portfolio?tier=green&category=service&visibility=public&hosting=hetzner&q=example&cursor=0&limit=5',
+        headers: { cookie: cookieHeader },
+      });
+      expect(portFiltered.statusCode).toBe(200);
+
       // POST without X-CSRF-Token blocked (403)
       const csrfFail = await ctx.app.inject({
         method: 'POST',
@@ -536,6 +543,15 @@ rules:
       });
       expect(logoutRes.statusCode).toBe(200);
 
+      // Verify validation/not-found error branches cleanly
+      const unknownRepo = await ctx.app.inject({
+        method: 'GET',
+        url: '/api/v1/repos/example-org/nonexistent-repo',
+        headers: { cookie: cookieHeader },
+      });
+      // After logout session cookie is revoked -> 401
+      expect(unknownRepo.statusCode).toBe(401);
+
       // Overdue waiver expiration reopens finding cleanly
       ctx.db
         .prepare(
@@ -589,6 +605,14 @@ rules:
       expect(secondRun.statusCode).toBe(200);
       expect(mockGithub.etagHitCount).toBeGreaterThanOrEqual(1);
       expect(mockGithub.writeAttemptCount).toBe(0);
+
+      // Verify error/edge routes in demo mode
+      expect((await ctx.app.inject({ method: 'GET', url: '/api/v1/repos/example-org/does-not-exist' })).statusCode).toBe(404);
+      expect((await ctx.app.inject({ method: 'DELETE', url: '/api/v1/waivers/999999' })).statusCode).toBe(404);
+      expect((await ctx.app.inject({ method: 'POST', url: '/api/v1/targets/reload', payload: {} })).statusCode).toBe(200);
+      expect((await ctx.app.inject({ method: 'POST', url: '/api/v1/snapshots/import', payload: { invalid: true } })).statusCode).toBe(400);
+      expect((await ctx.app.inject({ method: 'POST', url: '/api/v1/worktree/report', payload: { invalid: true } })).statusCode).toBe(400);
+      expect((await ctx.app.inject({ method: 'POST', url: '/api/v1/imports/bad-batch/commit', payload: {} })).statusCode).toBe(404);
     } finally {
       await ctx.app.close();
       rmSync(dir, { recursive: true, force: true });
