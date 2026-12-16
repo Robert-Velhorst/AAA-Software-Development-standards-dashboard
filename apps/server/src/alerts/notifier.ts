@@ -2,7 +2,7 @@ import type Database from 'better-sqlite3';
 import { z } from 'zod';
 import { redactSecrets } from '@aaa/schema';
 
-export const AlertChannelCreateSchema = z.object({
+const AlertChannelCreateSchema = z.object({
   name: z.string().trim().min(2).max(80),
   channelType: z.enum(['slack', 'teams', 'webhook', 'email']),
   endpointUrl: z.url(),
@@ -21,7 +21,7 @@ export interface AlertChannelRecord {
   createdAt: string;
 }
 
-export function maskEndpointUrl(rawUrl: string): string {
+function maskEndpointUrl(rawUrl: string): string {
   try {
     const u = new URL(rawUrl);
     const tail = u.pathname.length > 6 ? `***${u.pathname.slice(-4)}` : '/***';
@@ -31,7 +31,7 @@ export function maskEndpointUrl(rawUrl: string): string {
   }
 }
 
-export function assertSafeWebhookTarget(rawUrl: string, allowLoopbackForTests = false): void {
+function assertSafeWebhookTarget(rawUrl: string, allowLoopbackForTests = false): void {
   const u = new URL(rawUrl);
   if (u.protocol !== 'https:' && !allowLoopbackForTests) {
     throw new Error('Alert webhook endpoints must use https://');

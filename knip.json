@@ -1,30 +1,25 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
+  "ignoreExportsUsedInFile": {
+    "interface": true,
+    "type": true
+  },
   "workspaces": {
     ".": {
-      "entry": ["scripts/*.mjs", "playwright.config.ts", "vitest.config.ts", "test/*.mjs"]
+      "entry": ["scripts/*.mjs", "test/*.mjs"]
     },
     "packages/schema": {
-      "entry": ["src/index.ts", "tests/**/*.ts"]
+      "entry": ["tests/**/*.ts"]
     },
     "packages/cli": {
-      "entry": ["src/aaa-cli.ts", "src/standardsctl.ts", "tests/**/*.ts"]
+      "entry": ["tests/**/*.ts"]
     },
     "apps/server": {
-      "entry": [
-        "src/index.ts",
-        "src/scripts/*.ts",
-        "tests/**/*.ts"
-      ]
+      "entry": ["src/scripts/*.ts", "tests/**/*.ts"]
     },
     "apps/web": {
-      "entry": ["src/main.tsx", "tests/**/*.ts", "tests/**/*.tsx", "e2e/**/*.ts"]
+      "entry": ["tests/**/*.tsx", "e2e/**/*.ts"]
     }
   },
-  "ignore": ["docs/**", "scripts/monthly_version_updater.py", "perf/**"],
-  "ignoreDependencies": [
-    "@vitest/coverage-v8",
-    "stylelint-config-standard",
-    "jsdom"
-  ]
+  "ignore": ["perf/**"]
 }

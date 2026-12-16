@@ -44,7 +44,7 @@ async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> 
   return (await resp.json()) as T;
 }
 
-export async function swrGet<T>(path: string): Promise<T> {
+async function swrGet<T>(path: string): Promise<T> {
   const cached = getCachedValue(path, 15_000);
   if (cached.value !== null && !cached.isStale) {
     return cached.value as T;

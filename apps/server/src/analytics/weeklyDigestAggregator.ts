@@ -12,7 +12,7 @@ export interface WeeklyDigestPayload {
   markdownSummary: string;
 }
 
-export function getIsoWeekId(date = new Date()): string {
+function getIsoWeekId(date = new Date()): string {
   const target = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
   const dayNum = target.getUTCDay() || 7;
   target.setUTCDate(target.getUTCDate() + 4 - dayNum);

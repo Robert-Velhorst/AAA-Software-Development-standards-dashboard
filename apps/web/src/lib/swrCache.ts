@@ -1,4 +1,4 @@
-export interface CacheEntry {
+interface CacheEntry {
   value: unknown;
   fetchedAtMs: number;
 }

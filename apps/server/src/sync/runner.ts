@@ -19,6 +19,7 @@ import { collectDeploymentAndAgentDrift } from '../github/collectors/deployment.
 import { collectDocsAndHygiene } from '../github/collectors/docs.js';
 import { collectProjectV2AndRoadmap } from '../github/collectors/projectv2.js';
 import { collectSecurityAdvisories } from '../github/collectors/security.js';
+import { getActiveTraceId, withSpan } from '../telemetry/otel.js';
 
 export interface SyncEventEmitter {
   broadcast(eventName: string, payload: Record<string, unknown>): void;
@@ -392,6 +393,24 @@ export async function runPortfolioSync(options: {
   allowLoopbackForTests?: boolean;
   emitter?: SyncEventEmitter;
 }): Promise<SyncRunStatus> {
+  return withSpan(
+    'aaa.portfolio.sync',
+    { triggerType: options.triggerType, onlySlug: options.onlySlug ?? 'all' },
+    async () => runPortfolioSyncInner(options),
+  );
+}
+
+async function runPortfolioSyncInner(options: {
+  db: Database.Database;
+  env: AppEnv;
+  registry: TargetRegistry;
+  triggerType: 'scheduled' | 'manual' | 'cli' | 'webhook';
+  catalog?: StandardCatalog;
+  onlySlug?: string;
+  concurrency?: number;
+  allowLoopbackForTests?: boolean;
+  emitter?: SyncEventEmitter;
+}): Promise<SyncRunStatus> {
   const { db, env, registry, triggerType, emitter } = options;
   const catalog = options.catalog ?? loadDefaultStandardsCatalog();
   const concurrency = Math.max(1, Math.min(3, options.concurrency ?? 3));
@@ -453,7 +472,7 @@ export async function runPortfolioSync(options: {
       rateLimitRemaining: 5000,
       notes: 'Synthetic refresh completed',
     };
-    emitter?.broadcast('sync.completed', { ...statusObj });
+    emitter?.broadcast('sync.completed', { ...statusObj, traceId: getActiveTraceId() });
     return statusObj;
   }
 
@@ -788,6 +807,6 @@ export async function runPortfolioSync(options: {
     rateLimitRemaining: client.rateLimitRemaining,
     notes: failed > 0 ? `${failed} repository(ies) quarantined with preserved last-known snapshots` : null,
   };
-  emitter?.broadcast('sync.completed', { ...result });
+  emitter?.broadcast('sync.completed', { ...result, traceId: getActiveTraceId() });
   return result;
 }

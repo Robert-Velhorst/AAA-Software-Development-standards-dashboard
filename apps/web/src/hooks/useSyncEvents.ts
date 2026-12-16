@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { invalidateCachePrefix } from '../lib/swrCache';
 
-export interface LiveEventStatus {
+interface LiveEventStatus {
   connected: boolean;
   lastEventAt: string | null;
   lastEventType: string | null;

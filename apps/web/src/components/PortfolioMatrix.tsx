@@ -8,7 +8,7 @@ export interface MatrixRuleHeader {
   severity: string;
 }
 
-export interface MatrixRepoRow {
+interface MatrixRepoRow {
   slug: string;
   latestScore: number;
   latestTier: string;

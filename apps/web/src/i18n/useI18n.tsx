@@ -2,8 +2,8 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import enDict from './en.json';
 import nlDict from './nl.json';
 
-export type Locale = 'en' | 'nl';
-export type TranslationDict = typeof enDict;
+type Locale = 'en' | 'nl';
+type TranslationDict = typeof enDict;
 
 const DICTS: Record<Locale, TranslationDict> = {
   en: enDict,

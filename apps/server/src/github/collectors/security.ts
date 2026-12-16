@@ -32,7 +32,7 @@ const SLA_HOURS: Record<NormalizedAdvisory['severity'], number> = {
   low: 24 * 90,
 };
 
-export function isSlaOverdue(
+function isSlaOverdue(
   severity: NormalizedAdvisory['severity'],
   firstSeenAtIso: string,
   nowMs = Date.now(),
