@@ -22,6 +22,11 @@ const PolicyBodySchema = z.object({
   rulesYaml: z.string().min(20).max(200_000),
 });
 
+const AlertTestBodySchema = z.object({
+  channelId: z.coerce.number().int().positive(),
+  dedupeKey: z.string().trim().min(1).max(120).optional(),
+});
+
 export function registerAnalyticsRoutes(
   app: FastifyInstance,
   deps: { db: Database.Database; env: AppEnv },
@@ -53,7 +58,8 @@ export function registerAnalyticsRoutes(
       });
     }
     try {
-      return reply.send(dryRunPolicyYaml(db, parsed.data.rulesYaml));
+      const dryRunResult = dryRunPolicyYaml(db, parsed.data.rulesYaml);
+      return reply.code(200).type('application/json; charset=utf-8').send({ ...dryRunResult });
     } catch (err) {
       return reply.code(400).send({
         type: 'https://httpstatuses.com/400',
@@ -76,7 +82,13 @@ export function registerAnalyticsRoutes(
     }
     const actor = request.operatorSession?.operatorId ?? 'operator';
     try {
-      return reply.send(publishPolicyRevision(db, parsed.data.versionLabel, parsed.data.rulesYaml, actor));
+      const published = publishPolicyRevision(
+        db,
+        parsed.data.versionLabel,
+        parsed.data.rulesYaml,
+        actor,
+      );
+      return reply.code(200).type('application/json; charset=utf-8').send({ ...published });
     } catch (err) {
       return reply.code(400).send({
         type: 'https://httpstatuses.com/400',
@@ -172,16 +184,23 @@ export function registerAnalyticsRoutes(
   });
 
   app.post('/api/v1/alerts/test', { preHandler: app.requireOperator }, (request, reply) => {
-    const body = request.body as { channelId: number; dedupeKey?: string };
-    return reply.send(
-      recordAlertWithCooldown(
-        db,
-        body.channelId,
-        body.dedupeKey ?? 'manual-test-alert',
-        'high',
-        'Synthetic test alert from AAA Standards Dashboard',
-      ),
+    const parsed = AlertTestBodySchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.code(400).send({
+        type: 'https://httpstatuses.com/400',
+        title: 'Invalid Alert Test Payload',
+        status: 400,
+        detail: parsed.error.issues.map((i) => i.message).join('; '),
+      });
+    }
+    const delivery = recordAlertWithCooldown(
+      db,
+      parsed.data.channelId,
+      parsed.data.dedupeKey ?? 'manual-test-alert',
+      'high',
+      'Synthetic test alert from AAA Standards Dashboard',
     );
+    return reply.code(200).type('application/json; charset=utf-8').send({ status: delivery.status });
   });
 
   app.get('/api/v1/audit-events', { preHandler: app.requireOperator }, (_request, reply) => {

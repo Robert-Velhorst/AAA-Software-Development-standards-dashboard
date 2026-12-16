@@ -89,11 +89,14 @@ describe('Compliance Evaluator & Security Primitives', () => {
     ).toThrow(/allowlist/);
 
     const riskyScope = auditGithubTokenScopes('repo, workflow');
-    expect(riskyScope.compliantReadOnly).toBe(false);
-    expect(riskyScope.excessiveScopes).toContain('repo');
+    expect(riskyScope.readOnlyOk).toBe(false);
+    expect(riskyScope.scopes).toContain('repo');
 
-    const safeScope = auditGithubTokenScopes('public_repo, read:org, read:project');
-    expect(safeScope.compliantReadOnly).toBe(true);
+    const publicRepoScope = auditGithubTokenScopes('public_repo');
+    expect(publicRepoScope.readOnlyOk).toBe(false);
+
+    const safeScope = auditGithubTokenScopes('read:org, read:project');
+    expect(safeScope.readOnlyOk).toBe(true);
   });
 
   it('audits workflow hygiene, flake index, agent drift, SARIF, CycloneDX, and FEATURES links', () => {
