@@ -3,7 +3,7 @@ services:
     build:
       context: ../..
       dockerfile: ops/hetzner/Dockerfile
-    image: ghcr.io/robert-velhorst/aaa-standards-dashboard:latest
+    image: ghcr.io/robert-velhorst/aaa-software-development-standards-dashboard:latest
     container_name: aaa-server
     restart: unless-stopped
     user: "10001:10001"

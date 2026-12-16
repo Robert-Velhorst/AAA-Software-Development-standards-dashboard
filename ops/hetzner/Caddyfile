@@ -9,6 +9,11 @@
 		X-Robots-Tag "noindex, nofollow"
 	}
 
+	@dotfiles path /.git* /.env*
+	handle @dotfiles {
+		respond 404
+	}
+
 	@metrics path /metrics
 	handle @metrics {
 		@internal remote_ip private_ranges 127.0.0.1 ::1

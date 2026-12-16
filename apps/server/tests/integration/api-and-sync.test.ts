@@ -60,9 +60,18 @@ describe('Full Server API, Auth, Sync, Analytics & Security Boundaries', () => {
     const ctx = await buildAaaServer({ env, logger: false });
 
     try {
-      // Unauthenticated request rejected (401)
+      // Unauthenticated request rejected (401) while health/readiness probes remain minimal and public
+      const healthRes = await ctx.app.inject({ method: 'GET', url: '/healthz' });
+      expect(healthRes.statusCode).toBe(200);
+      expect(healthRes.json<{ status: string }>().status).toBe('ok');
+
+      const readyRes = await ctx.app.inject({ method: 'GET', url: '/api/readyz' });
+      expect(readyRes.statusCode).toBe(200);
+      expect(readyRes.json<{ status: string; migrations: number }>().migrations).toBeGreaterThanOrEqual(1);
+
       const unauthRes = await ctx.app.inject({ method: 'GET', url: '/api/v1/portfolio' });
       expect(unauthRes.statusCode).toBe(401);
+      expect((await ctx.app.inject({ method: 'GET', url: '/api/v1/openapi.json' })).statusCode).toBe(401);
 
       // Login with wrong password returns 401
       const badLogin = await ctx.app.inject({
@@ -625,6 +634,9 @@ rules:
         ).statusCode,
       ).toBe(503);
       expect((await ctx.app.inject({ method: 'GET', url: '/api/v1/portfolio' })).statusCode).toBe(200);
+      const specRes = await ctx.app.inject({ method: 'GET', url: '/api/v1/openapi.json' });
+      expect(specRes.statusCode).toBe(200);
+      expect(specRes.json<{ openapi: string }>().openapi).toBe('3.1.0');
     } finally {
       await ctx.app.close();
       rmSync(dir, { recursive: true, force: true });

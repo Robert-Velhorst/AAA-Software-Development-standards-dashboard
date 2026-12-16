@@ -4,18 +4,31 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 5
+    groups:
+      github-actions:
+        patterns:
+          - "*"
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 5
     groups:
-      dev-dependencies:
-        dependency-type: "development"
+      npm-minor-and-patch:
+        patterns:
+          - "*"
         update-types: ["minor", "patch"]
+    ignore:
+      # Respect ADR-0001 Node 22 LTS and require explicit review before major framework jumps
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: "docker"
     directory: "/ops/hetzner"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 3
+    ignore:
+      # Keep ADR-0001 Node 22 LTS base image pin until next LTS review
+      - dependency-name: "node"
+        versions: [">= 23.0.0"]

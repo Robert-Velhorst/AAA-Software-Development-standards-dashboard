@@ -101,12 +101,17 @@ export async function buildAaaServer(options: BuildServerOptions = {}): Promise<
       wildcard: false,
     });
     app.setNotFoundHandler((request, reply) => {
-      if (request.url.startsWith('/api/') || request.url === '/mcp') {
+      const pathOnly = request.url.split('?')[0] ?? '/';
+      if (
+        pathOnly.startsWith('/api/') ||
+        pathOnly === '/mcp' ||
+        (pathOnly.startsWith('/.') && !pathOnly.startsWith('/.well-known/'))
+      ) {
         return reply.code(404).send({
           type: 'https://httpstatuses.com/404',
           title: 'Not Found',
           status: 404,
-          detail: `Route not found: ${request.method} ${request.url}`,
+          detail: `Route not found: ${request.method} ${pathOnly}`,
         });
       }
       return reply.sendFile('index.html');
