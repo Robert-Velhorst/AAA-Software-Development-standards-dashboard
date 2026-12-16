@@ -612,7 +612,19 @@ rules:
       expect((await ctx.app.inject({ method: 'POST', url: '/api/v1/targets/reload', payload: {} })).statusCode).toBe(200);
       expect((await ctx.app.inject({ method: 'POST', url: '/api/v1/snapshots/import', payload: { invalid: true } })).statusCode).toBe(400);
       expect((await ctx.app.inject({ method: 'POST', url: '/api/v1/worktree/report', payload: { invalid: true } })).statusCode).toBe(400);
-      expect((await ctx.app.inject({ method: 'POST', url: '/api/v1/imports/bad-batch/commit', payload: {} })).statusCode).toBe(404);
+      expect((await ctx.app.inject({ method: 'POST', url: '/api/v1/imports/bad-batch/commit', payload: {} })).statusCode).toBe(400);
+      expect((await ctx.app.inject({ method: 'POST', url: '/api/v1/imports/bad-batch/rollback', payload: {} })).statusCode).toBe(400);
+      expect(
+        (
+          await ctx.app.inject({
+            method: 'POST',
+            url: '/api/v1/webhooks/github',
+            headers: { 'content-type': 'application/json' },
+            payload: '{}',
+          })
+        ).statusCode,
+      ).toBe(503);
+      expect((await ctx.app.inject({ method: 'GET', url: '/api/v1/portfolio' })).statusCode).toBe(200);
     } finally {
       await ctx.app.close();
       rmSync(dir, { recursive: true, force: true });
