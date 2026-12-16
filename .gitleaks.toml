@@ -14,5 +14,6 @@ paths = [
 regexes = [
   '''ghp_synthetic[A-Za-z0-9_]+''',
   '''github_pat_synthetic[A-Za-z0-9_]+''',
-  '''example-org/[a-z0-9-]+'''
+  '''example-org/[a-z0-9-]+''',
+  '''Argon2id/scrypt'''
 ]

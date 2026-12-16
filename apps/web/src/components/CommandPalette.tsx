@@ -44,7 +44,7 @@ export function CommandPalette(props: {
       const [owner = '', repo = ''] = slug.split('/');
       return {
         label: `Repo: ${slug}`,
-        route: { kind: 'repo', owner, repo },
+        route: { kind: 'repo' as const, owner, repo },
       };
     });
 

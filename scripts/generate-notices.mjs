@@ -26,7 +26,7 @@ const lines = [
   'Production runtime dependencies resolved for `AAA-Software-Development-standards-dashboard` (Apache-2.0):',
   '',
   '| Package | Version | License |',
-  '|---|---|---|',
+  '| --- | --- | --- |',
   ...[...entries.entries()]
     .sort((a, b) => a[0].localeCompare(b[0]))
     .map(([nv, lic]) => {

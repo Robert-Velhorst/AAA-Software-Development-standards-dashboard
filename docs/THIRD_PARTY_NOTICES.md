@@ -3,7 +3,7 @@
 Production runtime dependencies resolved for `AAA-Software-Development-standards-dashboard` (Apache-2.0):
 
 | Package | Version | License |
-|---|---|---|
+| --- | --- | --- |
 | `@fastify/accept-negotiator` | `2.1.3` | MIT |
 | `@fastify/ajv-compiler` | `4.0.9` | MIT |
 | `@fastify/busboy` | `3.2.7` | MIT |

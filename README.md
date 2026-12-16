@@ -16,7 +16,7 @@
 ### Architecture & Monorepo Packages
 
 - `packages/schema`: Zod contracts, YAML policy parser, EOL catalog, secret redaction, formula-safe CSV sanitization, and deterministic 25-repo synthetic generator (`example-org/*`).
-- `apps/server`: Node 22 + Fastify 5 + `better-sqlite3` WAL API server, Argon2id/scrypt + CSRF sessions, SSE live stream, Prometheus `/metrics`, OpenTelemetry hooks, OOXML `.xlsx` + `PortfolioSnapshotImportV1` ingestion, 3-way reconciler, topology DAG, and read-only MCP JSON-RPC 2.0.
+- `apps/server`: Node 22 + Fastify 5 + `better-sqlite3` WAL API server, Argon2id and scrypt + CSRF sessions, SSE live stream, Prometheus `/metrics`, OpenTelemetry hooks, OOXML `.xlsx` + `PortfolioSnapshotImportV1` ingestion, 3-way reconciler, topology DAG, and read-only MCP JSON-RPC 2.0.
 - `packages/cli`: `aaa-cli` (`dev:synthetic`, `seed:synthetic`, `sync:once`, `import:snapshot`) and `standardsctl` (`check-repo`, `check-pr` SARIF/Markdown/JSON, `gates`, `export`).
 - `apps/web`: React 19 + Vite bilingual (`EN`/`NL`) responsive compliance matrix, drilldowns, Command Palette (`Ctrl/Cmd+K`), YAML policy dry-run editor, and print briefs.
 - `ops/hetzner` & `deploy/hetzner`: Non-root multi-stage Dockerfile (`USER 10001`), hardened Docker Compose, Caddy 2 HTTP/3 reverse proxy, and SQLite WAL online backup/restore verification scripts.
