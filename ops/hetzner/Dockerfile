@@ -1,4 +1,4 @@
-FROM node:22.24.0-bookworm-slim AS builder
+FROM node:26.15.0-bookworm-slim AS builder
 WORKDIR /app
 
 COPY package.json package-lock.json ./
@@ -16,7 +16,7 @@ COPY scripts ./scripts
 
 RUN npm run build
 
-FROM node:22.24.0-bookworm-slim AS runtime
+FROM node:26.15.0-bookworm-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 ENV AAA_ENV=production
