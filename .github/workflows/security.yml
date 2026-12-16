@@ -21,11 +21,11 @@ jobs:
     name: Gitleaks, TruffleHog, npm audit, OSV-Scanner, Trivy & Semgrep
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "22.24.0"
           cache: npm
@@ -49,3 +49,176 @@ jobs:
 
       - name: Semgrep SAST scan
         run: docker run --rm -v "${{ github.workspace }}:/src" semgrep/semgrep:latest semgrep scan --config p/typescript --error /src/packages /src/apps
+
+  dast:
+    name: OWASP ZAP & Nuclei DAST (Synthetic Fastify + Caddy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "22.24.0"
+
+      - name: Build synthetic OCI image for DAST
+        run: docker build -t aaa-local:dast -f ops/hetzner/Dockerfile .
+
+      - name: Run fail-closed HTTP checks, OWASP ZAP baseline/OpenAPI & Nuclei DAST
+        run: |
+          set -euo pipefail
+          eval "$(node - <<'EOF'
+          const crypto = require('node:crypto');
+          const metricsTok = crypto.randomBytes(16).toString('hex');
+          const sessSec = crypto.randomBytes(24).toString('hex');
+          const opPass = crypto.randomBytes(16).toString('hex');
+          const salt = crypto.randomBytes(16).toString('hex');
+          const key = crypto.scryptSync(opPass, salt, 32, { N: 16384, r: 8, p: 1 });
+          const pwHash = `scrypt$16384$8$1$${salt}$${key.toString('hex')}`;
+          console.log(`METRICS_TOK='${metricsTok}'`);
+          console.log(`SESS_SEC='${sessSec}'`);
+          console.log(`OP_PASS='${opPass}'`);
+          console.log(`PW_HASH='${pwHash}'`);
+          EOF
+          )"
+
+          mkdir -p "${{ github.workspace }}/dast-reports" /tmp/aaa-dast
+          chmod 0777 "${{ github.workspace }}/dast-reports"
+          cat > /tmp/aaa-dast/Caddyfile.dast <<'CADDY'
+          :8088 {
+            encode zstd gzip
+            header {
+              Strict-Transport-Security "max-age=31536000; includeSubDomains"
+              X-Content-Type-Options "nosniff"
+              X-Frame-Options "DENY"
+              Referrer-Policy "no-referrer"
+              X-Robots-Tag "noindex, nofollow"
+            }
+            @dotfiles path /.git* /.env*
+            handle @dotfiles {
+              respond 404
+            }
+            @metrics path /metrics
+            handle @metrics {
+              reverse_proxy aaa-dast-app:8080
+            }
+            reverse_proxy aaa-dast-app:8080 {
+              flush_interval -1
+            }
+          }
+          CADDY
+
+          docker network create aaa-dast || true
+          cleanup() {
+            rc=$?
+            if [ "$rc" -ne 0 ]; then
+              docker logs aaa-dast-app 2>&1 | tail -n 30 || true
+              docker logs aaa-dast-auth 2>&1 | tail -n 30 || true
+              docker logs aaa-dast-caddy 2>&1 | tail -n 30 || true
+            fi
+            docker rm -f aaa-dast-caddy aaa-dast-app aaa-dast-auth >/dev/null 2>&1 || true
+            docker network rm aaa-dast >/dev/null 2>&1 || true
+            rm -rf /tmp/aaa-dast
+          }
+          trap cleanup EXIT
+
+          docker run -d --name aaa-dast-app --network aaa-dast \
+            -e NODE_ENV=test -e AAA_ENV=synthetic -e AAA_DEMO_MODE=true \
+            -e AAA_DB_PATH=/data/dast.sqlite -e "AAA_METRICS_TOKEN=${METRICS_TOK}" \
+            aaa-local:dast
+
+          docker run -d --name aaa-dast-auth --network aaa-dast -p 127.0.0.1:18089:8080 \
+            -e NODE_ENV=development -e AAA_ENV=synthetic -e AAA_DEMO_MODE=false \
+            -e AAA_DB_PATH=/data/dast-auth.sqlite \
+            -e "AAA_SESSION_SECRET=${SESS_SEC}" \
+            -e AAA_OPERATOR_USERNAME=operator \
+            -e "AAA_OPERATOR_PASSWORD_HASH=${PW_HASH}" \
+            aaa-local:dast
+
+          docker run -d --name aaa-dast-caddy --network aaa-dast -p 127.0.0.1:8088:8088 \
+            -v /tmp/aaa-dast/Caddyfile.dast:/etc/caddy/Caddyfile:ro \
+            caddy:2.9.1-alpine caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+
+          for _ in $(seq 1 40); do
+            if curl -sf http://127.0.0.1:8088/healthz >/dev/null && curl -sf http://127.0.0.1:18089/healthz >/dev/null; then
+              break
+            fi
+            sleep 0.5
+          done
+
+          # 1. Readiness & Caddy security header probes
+          curl -sf http://127.0.0.1:8088/api/readyz > /tmp/aaa-dast/readyz.json
+          grep -q '"status":"ready"' /tmp/aaa-dast/readyz.json
+          curl -sI http://127.0.0.1:8088/api/readyz | tr -d '\r' > /tmp/aaa-dast/hdrs.txt
+          grep -qi '^x-frame-options: *DENY' /tmp/aaa-dast/hdrs.txt
+          grep -qi '^x-content-type-options: *nosniff' /tmp/aaa-dast/hdrs.txt
+          grep -qi '^referrer-policy: *no-referrer' /tmp/aaa-dast/hdrs.txt
+          grep -qi '^x-robots-tag: *noindex, nofollow' /tmp/aaa-dast/hdrs.txt
+
+          # 2. Fail-closed auth, CSRF, metrics gate & dotfile isolation probes
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8088/metrics)" = "401"
+          METRICS_TOK="$METRICS_TOK" node -e 'fetch("http://127.0.0.1:8088/metrics",{headers:{authorization:"Bearer "+process.env.METRICS_TOK}}).then(r=>{if(r.status!==200)process.exit(1)})'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8088/.git/config)" = "404"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8088/.env)" = "404"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18089/api/v1/portfolio)" = "401"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18089/api/v1/openapi.json)" = "401"
+
+          curl -sf -c /tmp/aaa-dast/cookies.txt -H 'Content-Type: application/json' \
+            -d "{\"username\":\"operator\",\"password\":\"${OP_PASS}\"}" \
+            http://127.0.0.1:18089/api/v1/auth/login >/tmp/aaa-dast/login.json
+          test "$(curl -s -b /tmp/aaa-dast/cookies.txt -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:18089/api/v1/waivers)" = "403"
+
+          curl -sf -b /tmp/aaa-dast/cookies.txt http://127.0.0.1:18089/api/v1/openapi.json > "${{ github.workspace }}/dast-reports/openapi-31.json"
+          DAST_DIR="${{ github.workspace }}/dast-reports" node <<'EOF'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const dir = process.env.DAST_DIR;
+          const spec = JSON.parse(fs.readFileSync(path.join(dir, 'openapi-31.json'), 'utf8'));
+          spec.openapi = '3.0.3';
+          spec.servers = [{ url: 'http://aaa-dast-caddy:8088' }];
+          fs.writeFileSync(path.join(dir, 'openapi-dast.json'), JSON.stringify(spec, null, 2));
+          EOF
+
+          # 3. OWASP ZAP Baseline + OpenAPI 3.x DAST scans
+          docker run --rm --network aaa-dast -v "${{ github.workspace }}/dast-reports:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
+            -t http://aaa-dast-caddy:8088 -I -J zap-baseline.json -r zap-baseline.html
+
+          docker run --rm --network aaa-dast -v "${{ github.workspace }}/dast-reports:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable zap-api-scan.py \
+            -t openapi-dast.json -f openapi -I -J zap-api.json -r zap-api.html
+
+          # 4. Nuclei DAST scan for high/critical misconfigurations & exposures
+          : > "${{ github.workspace }}/dast-reports/nuclei-dast.jsonl"
+          docker run --rm --network aaa-dast -v "${{ github.workspace }}/dast-reports:/out:rw" \
+            projectdiscovery/nuclei:latest -u http://aaa-dast-caddy:8088 \
+            -tags misconfig,exposure -severity high,critical -silent -jsonl -o /out/nuclei-dast.jsonl
+
+          # 5. Print ZAP alert summary and assert zero High risk alerts or Nuclei high/critical findings
+          DAST_DIR="${{ github.workspace }}/dast-reports" node <<'EOF'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const dir = process.env.DAST_DIR;
+          for (const fname of ['zap-baseline.json', 'zap-api.json']) {
+            const report = JSON.parse(fs.readFileSync(path.join(dir, fname), 'utf8'));
+            const alerts = (report.site ?? []).flatMap((s) => s.alerts ?? []);
+            console.log(`${fname} alerts:`, alerts.map((a) => ({ pluginid: a.pluginid, riskcode: a.riskcode, name: a.name })));
+            const highs = alerts.filter((a) => String(a.riskcode) === '3');
+            if (highs.length > 0) {
+              console.error(`High risk ZAP alerts in ${fname}:`, highs);
+              process.exit(1);
+            }
+          }
+          const nucleiLines = fs.readFileSync(path.join(dir, 'nuclei-dast.jsonl'), 'utf8').trim();
+          if (nucleiLines.length > 0) {
+            console.error('High/Critical Nuclei DAST findings:', nucleiLines);
+            process.exit(1);
+          }
+          EOF
+
+      - name: Upload DAST SARIF/JSON/HTML artifacts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: dast-reports
+          path: dast-reports
+          retention-days: 14

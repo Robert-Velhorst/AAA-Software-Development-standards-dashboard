@@ -18,6 +18,34 @@ export function registerHealthRoutes(
 ): void {
   const { db, env, sse, metrics } = deps;
 
+  const checkReadinessSnapshot = (): { ok: boolean; migrations: number } => {
+    try {
+      if (!db.open) {
+        return { ok: false, migrations: 0 };
+      }
+      const row = db.prepare('SELECT 1 AS ok').get() as { ok: number };
+      const migrationRow = db
+        .prepare('SELECT COUNT(*) AS count FROM schema_migrations')
+        .get() as { count: number };
+      return {
+        ok: row.ok === 1 && migrationRow.count > 0,
+        migrations: migrationRow.count,
+      };
+    } catch {
+      return { ok: false, migrations: 0 };
+    }
+  };
+
+  let readinessState = checkReadinessSnapshot();
+  const readinessTimer = setInterval(() => {
+    readinessState = checkReadinessSnapshot();
+  }, 15_000);
+  readinessTimer.unref();
+  app.addHook('onClose', (_instance, done) => {
+    clearInterval(readinessTimer);
+    done();
+  });
+
   const healthHandler = (_request: FastifyRequest, reply: FastifyReply) => {
     const row = db.prepare('SELECT 1 AS ok').get() as { ok: number };
     return reply.send({
@@ -28,14 +56,27 @@ export function registerHealthRoutes(
     });
   };
 
+  const readyHandler = (_request: FastifyRequest, reply: FastifyReply) => {
+    const ready = db.open && readinessState.ok && readinessState.migrations > 0;
+    return reply.code(ready ? 200 : 503).send({
+      status: ready ? 'ready' : 'not_ready',
+      migrations: ready ? readinessState.migrations : 0,
+      mode: env.AAA_ENV === 'production' ? 'production' : 'sandbox',
+      version: '0.1.0',
+      timestamp: new Date().toISOString(),
+    });
+  };
+
   app.get('/healthz', healthHandler);
   app.get('/api/healthz', healthHandler);
+  app.get('/readyz', readyHandler);
+  app.get('/api/readyz', readyHandler);
 
   app.get('/metrics', async (request, reply) => {
     if (env.AAA_METRICS_TOKEN) {
-      const auth = request.headers.authorization ?? '';
-      const match = /^Bearer\s+(.+)$/i.exec(auth.trim());
-      const provided = match?.[1] ? sha256Hex(match[1].trim()) : '';
+      const auth = (request.headers.authorization ?? '').trim();
+      const rawToken = auth.slice(0, 7).toLowerCase() === 'bearer ' ? auth.slice(7).trim() : '';
+      const provided = rawToken ? sha256Hex(rawToken) : '';
       const expected = sha256Hex(env.AAA_METRICS_TOKEN);
       if (!timingSafeEqualHex(provided, expected)) {
         return reply.code(401).send({ error: 'Unauthorized metrics scrape' });
