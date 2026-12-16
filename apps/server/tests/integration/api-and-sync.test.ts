@@ -467,7 +467,7 @@ rules:
         { name: 'aaa_get_repo_compliance', arguments: { slug: 'example-org/example-repo-a' } },
         { name: 'aaa_list_remediations', arguments: { slug: 'example-org/example-repo-a' } },
         { name: 'aaa_list_remediations', arguments: {} },
-        { name: 'aaa_explain_rule', arguments: { ruleId: 'DOC-001' } },
+        { name: 'aaa_explain_rule', arguments: { ruleId: 'CORE-01' } },
       ]) {
         const res = await ctx.app.inject({
           method: 'POST',
