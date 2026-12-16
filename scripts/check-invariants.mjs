@@ -39,4 +39,23 @@ if (existsSync(join(root, 'scripts', '__pycache__'))) {
   process.exit(1);
 }
 
+// 5. Verify ADR-0001 zero-.go and Python-scope N/A boundaries (#107, #109)
+for (const rootDir of ['packages', 'apps', 'scripts']) {
+  const fullRoot = join(root, rootDir);
+  if (!existsSync(fullRoot)) continue;
+  for (const ent of readdirSync(fullRoot, { recursive: true, withFileTypes: true })) {
+    if (!ent.isFile()) continue;
+    const rel = join(ent.parentPath ?? fullRoot, ent.name).replace(/\\/g, '/');
+    if (rel.includes('/node_modules/') || rel.includes('/dist/')) continue;
+    if (ent.name.endsWith('.go')) {
+      process.stderr.write(`Invariant failed: unexpected .go file violates ADR-0001 N/A lock (${rel})\n`);
+      process.exit(1);
+    }
+    if (ent.name.endsWith('.py') && rootDir !== 'scripts') {
+      process.stderr.write(`Invariant failed: Python runtime file outside scripts/ (${rel})\n`);
+      process.exit(1);
+    }
+  }
+}
+
 process.stdout.write('Repository architecture & passive boundary invariants passed.\n');

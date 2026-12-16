@@ -119,10 +119,22 @@ jobs:
       - name: Verify SQLite WAL backup/restore drill & performance benchmarks
         run: |
           sudo apt-get update && sudo apt-get install -y --no-install-recommends sqlite3
+          rm -f /tmp/clean_init.sqlite
+          sqlite3 /tmp/clean_init.sqlite < apps/server/src/db/migrations/0001_init.sql
+          sqlite3 /tmp/clean_init.sqlite "PRAGMA integrity_check;"
+          bash ops/hetzner/scripts/host-profile.sh
           bash scripts/verify-sqlite-restore.sh
           npm run bench:db
           npm run soak:heap
           npm run profile:cpu
+          AAA_ENV=synthetic AAA_DEMO_MODE=true AAA_HOST=127.0.0.1 AAA_PORT=8080 AAA_DB_PATH=/tmp/k6_smoke.sqlite node apps/server/dist/index.js &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true; rm -f /tmp/k6_smoke.sqlite* /tmp/clean_init.sqlite' EXIT
+          for _ in $(seq 1 30); do
+            curl -sf http://127.0.0.1:8080/healthz >/dev/null && break
+            sleep 0.5
+          done
+          docker run --rm --network host -v "${{ github.workspace }}:/work" grafana/k6:latest run -e AAA_BASE_URL=http://127.0.0.1:8080 /work/perf/k6-smoke.js
       - name: Upload Playwright report on failure
         if: failure()
         uses: actions/upload-artifact@v4
