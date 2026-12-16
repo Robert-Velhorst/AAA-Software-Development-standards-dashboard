@@ -12,6 +12,8 @@
 ## Documentation & Single Source of Truth
 
 - **Canonical Master Plan & Technical Spec:** [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md)
+- **2026 Modern Speed Standards:** [docs/SPEED_STANDARDS_2026.md](docs/SPEED_STANDARDS_2026.md)
+- **Hetzner EU Edge Template:** [deploy/hetzner/Caddyfile.hetzner](deploy/hetzner/Caddyfile.hetzner)
 
 [Feature checklist](dev/FEATURES.md) · [Test reports](dev/TEST-RESULTS.md)
 

@@ -757,12 +757,12 @@ Execute directives strictly in priority order. Never proceed to `DIR-08` until `
 - **Verification:** `npx playwright test` passes `100%` in CI; update `dev/FEATURES.md` checkboxes and `dev/TEST-RESULTS.md` with exact commit SHA and workflow evidence.
 
 #### `DIR-08`: Gate 3 Optimization — Zero-Wait SWR, SSE Live Push, Sub-10ms Queries & HTTP/3 (`#11 [SPEED-01]`, `[FEAT-EVT-01]`)
-- **Target Files:** `apps/server/src/events/sse.ts`, `apps/server/tests/perf.bench.ts`, `apps/web/src/api/client.ts`, `ops/hetzner/Caddyfile`, `.github/workflows/ci.yml`.
+- **Target Files:** `apps/server/src/events/sse.ts`, `apps/server/tests/perf.bench.ts`, `apps/web/src/api/client.ts`, `deploy/hetzner/Caddyfile.hetzner`, `docs/SPEED_STANDARDS_2026.md`, `.github/workflows/ci.yml`.
 - **Implementation (ONLY after `DIR-01`–`DIR-07` pass):**
-  1. Implement authenticated `GET /api/v1/events/stream` SSE emitter broadcasting incremental `repo_updated` and `sync_completed` events.
-  2. Add client-side stale-while-revalidate caching + SSE reconnection hook in `apps/web`.
-  3. Benchmark SQLite read queries against a `100`-repo x `180`-day synthetic dataset (`18,000` snapshot rows), verifying covering indexes keep `p95 <= 10ms`.
-  4. Verify `Caddyfile` HTTP/3 (`443/udp`) listener and add CI latency regression check (`perf.bench.ts`).
+  1. Implement authenticated `GET /api/v1/events/stream` SSE emitter broadcasting incremental `repo_updated` and `sync_completed` events with `flush_interval -1` in Caddy.
+  2. Add client-side stale-while-revalidate caching, `<link rel="preload">` / `modulepreload`, `content-visibility: auto`, `<16ms` delegated interaction handlers, and SSE reconnection hook in `apps/web` per [SPEED_STANDARDS_2026.md](SPEED_STANDARDS_2026.md).
+  3. Benchmark SQLite WAL read queries (`PRAGMA journal_mode=WAL`, `synchronous=NORMAL`, `temp_store=MEMORY`) against a `100`-repo x `180`-day synthetic dataset (`18,000` snapshot rows), verifying covering indexes keep `p95 <= 10ms` and weak `ETag`/`304` + `Vary: Accept-Encoding` gzip/zstd compression pass with zero synchronous hot-path disk I/O.
+  4. Verify `deploy/hetzner/Caddyfile.hetzner` HTTP/3 (`443/udp`, `protocols h1 h2 h3`, `encode zstd gzip`) listener and add CI latency regression check (`perf.bench.ts`).
 - **Verification:** `npm run bench:db` reports `p95 <= 10ms`; Playwright verifies SSE updates UI live without page reload when sync fires.
 
 ### 6.3 Non-Overridable Binary Go/No-Go Release Gates (`G0`–`G6`)

@@ -314,6 +314,11 @@ code {
   scroll-margin-top: 84px;
 }
 
+.spec-section:not(#overview) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+}
+
 .section-kicker {
   display: inline-flex;
   align-items: center;
@@ -409,6 +414,10 @@ h3 {
   align-items: center;
 }
 
+.action-row-spaced {
+  margin-bottom: 24px;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
@@ -491,6 +500,7 @@ h3 {
   background-color: var(--surface);
   border: 1px solid var(--border);
   padding: 12px 14px;
+  contain: layout style;
 }
 
 .pillar-label {
@@ -630,6 +640,7 @@ h3 {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  contain: layout style;
 }
 
 .status-card-working {
@@ -668,6 +679,7 @@ h3 {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  contain: layout style;
 }
 
 .step-num {
@@ -709,6 +721,7 @@ h3 {
   border: 1px solid var(--border);
   background-color: var(--bg);
   padding: 18px;
+  contain: layout style;
 }
 
 .arch-card p {
@@ -732,6 +745,7 @@ h3 {
   border: 1px solid var(--border);
   padding: 18px;
   background-color: var(--surface);
+  contain: layout style;
 }
 
 .boundary-box ul {
@@ -753,6 +767,7 @@ h3 {
 .faq-item {
   border: 1px solid var(--border);
   background-color: var(--bg);
+  contain: layout style;
 }
 
 .faq-item summary {
@@ -806,6 +821,8 @@ h3 {
   background-color: var(--surface);
   border-top: 2px solid var(--ink);
   padding: 28px 24px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 96px;
 }
 
 .footer-inner {
