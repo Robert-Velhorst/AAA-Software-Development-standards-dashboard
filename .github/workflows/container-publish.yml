@@ -80,7 +80,7 @@ jobs:
           docker stats --no-stream aaa-smoke
 
       - name: Upload CycloneDX container SBOM artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: container-sbom-cdx
           path: container-sbom.cdx.json
