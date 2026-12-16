@@ -33,7 +33,9 @@ describe('@aaa/cli Local Scanner, standardsctl & aaa-cli', () => {
       res.end(JSON.stringify({ ok: true }));
     });
     await new Promise<void>((resolve) => {
-      mockHealth.listen(0, '127.0.0.1', () => resolve());
+      mockHealth.listen(0, '127.0.0.1', () => {
+        resolve();
+      });
     });
     const addr = mockHealth.address();
     const port = typeof addr === 'object' && addr ? addr.port : 0;
