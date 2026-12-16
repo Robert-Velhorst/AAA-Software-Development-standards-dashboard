@@ -1,15 +1,43 @@
+import { createServer } from 'node:http';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { collectLocalDirectoryTelemetry } from '../src/localScanner.js';
+import { runAaaCli } from '../src/aaa-cli.js';
+import { runStandardsCtl } from '../src/standardsctl.js';
 import { evaluateRepoCompliance } from '@aaa/server/eval';
 import { loadDefaultStandardsCatalog } from '@aaa/schema';
 
-describe('@aaa/cli Local Scanner & Standards Inspector', () => {
-  it('scans a local directory and computes SARIF/compliance verdicts without network', () => {
+describe('@aaa/cli Local Scanner, standardsctl & aaa-cli', () => {
+  it('scans a local directory and runs standardsctl check-repo/check-pr/gates/export/status', async () => {
     const baseTmp = process.platform === 'win32' ? 'E:\\AI\\Temp' : '/tmp';
     mkdirSync(baseTmp, { recursive: true });
     const dir = mkdtempSync(join(baseTmp, 'aaa-cli-test-'));
+    const outChunks: string[] = [];
+    const errChunks: string[] = [];
+    const stdoutSpy = vi
+      .spyOn(process.stdout, 'write')
+      .mockImplementation((chunk: string | Uint8Array) => {
+        outChunks.push(typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8'));
+        return true;
+      });
+    const stderrSpy = vi
+      .spyOn(process.stderr, 'write')
+      .mockImplementation((chunk: string | Uint8Array) => {
+        errChunks.push(typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8'));
+        return true;
+      });
+
+    const mockHealth = createServer((_req, res) => {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ ok: true }));
+    });
+    await new Promise<void>((resolve) => {
+      mockHealth.listen(0, '127.0.0.1', () => resolve());
+    });
+    const addr = mockHealth.address();
+    const port = typeof addr === 'object' && addr ? addr.port : 0;
+
     try {
       mkdirSync(join(dir, '.github', 'workflows'), { recursive: true });
       mkdirSync(join(dir, 'docs'), { recursive: true });
@@ -30,7 +58,86 @@ describe('@aaa/cli Local Scanner & Standards Inspector', () => {
       const res = evaluateRepoCompliance(tel, loadDefaultStandardsCatalog());
       expect(res.overallScore).toBeGreaterThanOrEqual(85);
       expect(res.tier).toBe('green');
+
+      expect(await runStandardsCtl(['check-repo', '--path', dir, '--format', 'sarif'])).toBe(0);
+      expect(outChunks.join('')).toContain('"$schema"');
+
+      outChunks.length = 0;
+      expect(await runStandardsCtl(['check-pr', '--path', dir, '--format', 'markdown'])).toBe(0);
+      expect(outChunks.join('')).toContain('## AAA Compliance Report');
+
+      outChunks.length = 0;
+      expect(await runStandardsCtl(['check-repo', '--path', dir, '--format', 'json', '--min-score', '101'])).toBe(1);
+      expect(errChunks.join('')).toContain('below required threshold');
+
+      outChunks.length = 0;
+      expect(await runStandardsCtl(['gates', '--path', dir])).toBe(0);
+      expect(outChunks.join('')).toContain('maturityStage');
+
+      outChunks.length = 0;
+      expect(await runStandardsCtl(['status', '--url', `http://127.0.0.1:${port}`])).toBe(0);
+      expect(outChunks.join('')).toContain('"ok":true');
+
+      const dbPath = join(dir, 'cli-test.sqlite');
+      const prevDb = process.env['AAA_DB_PATH'];
+      const prevEnv = process.env['AAA_ENV'];
+      process.env['AAA_DB_PATH'] = dbPath;
+      process.env['AAA_ENV'] = 'synthetic';
+      try {
+        expect(await runAaaCli(['seed:synthetic'])).toBe(0);
+        expect(await runAaaCli(['sync:once'])).toBe(0);
+
+        const snapPath = join(dir, 'snapshot.json');
+        writeFileSync(
+          snapPath,
+          JSON.stringify({
+            schema_version: '1.0',
+            source_tool: 'cli-test',
+            generated_at: new Date().toISOString(),
+            repositories: [
+              {
+                slug: 'example-org/example-repo-a',
+                commit_sha: 'abcdef1',
+                worktree_state: 'clean',
+                four_pillar: {
+                  needed_layers: 8,
+                  confirmed_layers: 8,
+                  na_layers: 13,
+                  p1_summary: '8/8',
+                  p2_summary: '8/8',
+                  p3_summary: '8/8',
+                  p4_summary: '8/8',
+                  cells: { p1_repo: 'PASS' },
+                },
+              },
+            ],
+          }),
+        );
+        expect(await runAaaCli(['import:snapshot', snapPath])).toBe(0);
+        expect(await runAaaCli(['import:snapshot'])).toBe(1);
+        expect(await runAaaCli(['--help'])).toBe(0);
+        expect(await runAaaCli(['unknown-command'])).toBe(1);
+
+        outChunks.length = 0;
+        expect(await runStandardsCtl(['export', '--db', dbPath, '--format', 'json'])).toBe(0);
+        expect(outChunks.join('')).toContain('passiveComplianceBundle');
+
+        outChunks.length = 0;
+        expect(await runStandardsCtl(['export', '--db', dbPath, '--format', 'csv'])).toBe(0);
+        expect(outChunks.join('')).toContain('example-org/example-repo-a');
+      } finally {
+        if (prevDb === undefined) delete process.env['AAA_DB_PATH'];
+        else process.env['AAA_DB_PATH'] = prevDb;
+        if (prevEnv === undefined) delete process.env['AAA_ENV'];
+        else process.env['AAA_ENV'] = prevEnv;
+      }
+
+      expect(await runStandardsCtl(['--help'])).toBe(0);
+      expect(await runStandardsCtl(['nonexistent'])).toBe(1);
     } finally {
+      stdoutSpy.mockRestore();
+      stderrSpy.mockRestore();
+      mockHealth.close();
       rmSync(dir, { recursive: true, force: true });
     }
   });

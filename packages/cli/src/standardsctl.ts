@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+import { realpathSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { loadDefaultStandardsCatalog, redactSecrets, type RuleEvaluationResult } from '@aaa/schema';
 import { openSqliteDatabase } from '@aaa/server/db';
 import { loadAppEnv } from '@aaa/server/env';
@@ -69,8 +72,8 @@ function toMarkdownPrReport(
   return lines.join('\n');
 }
 
-async function main(): Promise<void> {
-  const [, , cmd, ...args] = process.argv;
+export async function runStandardsCtl(argv: string[]): Promise<number> {
+  const [cmd, ...args] = argv;
 
   switch (cmd) {
     case 'check-repo':
@@ -104,9 +107,9 @@ async function main(): Promise<void> {
         process.stderr.write(
           `Compliance score ${evaluation.overallScore}% is below required threshold ${minScore}%\n`,
         );
-        process.exit(1);
+        return 1;
       }
-      return;
+      return 0;
     }
 
     case 'gates': {
@@ -127,7 +130,7 @@ async function main(): Promise<void> {
           2,
         ) + '\n',
       );
-      return;
+      return 0;
     }
 
     case 'status': {
@@ -135,8 +138,7 @@ async function main(): Promise<void> {
       const resp = await fetch(`${url.replace(/\/+$/, '')}/healthz`);
       const text = await resp.text();
       process.stdout.write(text + '\n');
-      if (!resp.ok) process.exit(1);
-      return;
+      return resp.ok ? 0 : 1;
     }
 
     case 'export': {
@@ -151,7 +153,7 @@ async function main(): Promise<void> {
         process.stdout.write(buildPortfolioCsvExport(db));
       }
       db.close();
-      return;
+      return 0;
     }
 
     default:
@@ -167,13 +169,27 @@ async function main(): Promise<void> {
           '  export     [--db path.sqlite] [--format csv|json]',
         ].join('\n') + '\n',
       );
-      if (cmd && cmd !== '--help' && cmd !== '-h') {
-        process.exit(1);
-      }
+      return cmd && cmd !== '--help' && cmd !== '-h' ? 1 : 0;
   }
 }
 
-main().catch((err: unknown) => {
-  process.stderr.write(`${redactSecrets(err instanceof Error ? err.message : String(err))}\n`);
-  process.exit(1);
-});
+function isDirectCliRun(): boolean {
+  const argv1 = process.argv[1];
+  if (!argv1) return false;
+  try {
+    return pathToFileURL(realpathSync(resolve(argv1))).href === import.meta.url;
+  } catch {
+    return false;
+  }
+}
+
+if (isDirectCliRun()) {
+  runStandardsCtl(process.argv.slice(2))
+    .then((code) => {
+      if (code !== 0) process.exit(code);
+    })
+    .catch((err: unknown) => {
+      process.stderr.write(`${redactSecrets(err instanceof Error ? err.message : String(err))}\n`);
+      process.exit(1);
+    });
+}

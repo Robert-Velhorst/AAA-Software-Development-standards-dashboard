@@ -33,15 +33,14 @@ function maskEndpointUrl(rawUrl: string): string {
 
 function assertSafeWebhookTarget(rawUrl: string, allowLoopbackForTests = false): void {
   const u = new URL(rawUrl);
-  if (u.protocol !== 'https:' && !allowLoopbackForTests) {
+  const host = u.hostname.toLowerCase();
+  const isLoopback = host === 'localhost' || host === '127.0.0.1' || host === '::1';
+  if (u.protocol !== 'https:' && !(allowLoopbackForTests && isLoopback)) {
     throw new Error('Alert webhook endpoints must use https://');
   }
-  const host = u.hostname.toLowerCase();
-  if (!allowLoopbackForTests) {
+  if (!(allowLoopbackForTests && isLoopback)) {
     if (
-      host === 'localhost' ||
-      host === '127.0.0.1' ||
-      host === '::1' ||
+      isLoopback ||
       host.startsWith('10.') ||
       host.startsWith('192.168.') ||
       host.startsWith('169.254.')

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { redactSecrets } from '@aaa/schema';
 import { buildAaaServer } from '@aaa/server/app';
 import { openSqliteDatabase } from '@aaa/server/db';
@@ -10,8 +11,8 @@ import { ingestPortfolioSnapshot } from '@aaa/server/snapshot';
 import { runPortfolioSync, seedSyntheticPortfolioIfEmpty } from '@aaa/server/sync';
 import { TargetRegistry } from '@aaa/server/targets';
 
-async function main(): Promise<void> {
-  const [, , cmd, ...args] = process.argv;
+export async function runAaaCli(argv: string[]): Promise<number> {
+  const [cmd, ...args] = argv;
 
   switch (cmd) {
     case 'dev:synthetic': {
@@ -22,7 +23,7 @@ async function main(): Promise<void> {
       process.stdout.write(
         `AAA synthetic sandbox server listening at http://${ctx.env.AAA_HOST}:${ctx.env.AAA_PORT}\n`,
       );
-      return;
+      return 0;
     }
 
     case 'seed:synthetic': {
@@ -34,7 +35,7 @@ async function main(): Promise<void> {
       process.stdout.write(
         JSON.stringify({ seeded, dbPath: env.AAA_DB_PATH }) + '\n',
       );
-      return;
+      return 0;
     }
 
     case 'sync:once': {
@@ -53,15 +54,14 @@ async function main(): Promise<void> {
       });
       db.close();
       process.stdout.write(JSON.stringify(result, null, 2) + '\n');
-      if (result.status === 'failed') process.exit(1);
-      return;
+      return result.status === 'failed' ? 1 : 0;
     }
 
     case 'import:snapshot': {
       const fileArg = args[0];
       if (!fileArg) {
         process.stderr.write('Usage: aaa-cli import:snapshot <path-to-snapshot.json>\n');
-        process.exit(1);
+        return 1;
       }
       const env = loadAppEnv();
       const db = openSqliteDatabase({ dbPath: env.AAA_DB_PATH });
@@ -70,7 +70,7 @@ async function main(): Promise<void> {
       const summary = ingestPortfolioSnapshot(db, rawJson, 'aaa-cli');
       db.close();
       process.stdout.write(JSON.stringify(summary, null, 2) + '\n');
-      return;
+      return 0;
     }
 
     default:
@@ -85,13 +85,27 @@ async function main(): Promise<void> {
           '  import:snapshot <file.json>    Import PortfolioSnapshotImportV1 JSON snapshot',
         ].join('\n') + '\n',
       );
-      if (cmd && cmd !== '--help' && cmd !== '-h') {
-        process.exit(1);
-      }
+      return cmd && cmd !== '--help' && cmd !== '-h' ? 1 : 0;
   }
 }
 
-main().catch((err: unknown) => {
-  process.stderr.write(`${redactSecrets(err instanceof Error ? err.message : String(err))}\n`);
-  process.exit(1);
-});
+function isDirectCliRun(): boolean {
+  const argv1 = process.argv[1];
+  if (!argv1) return false;
+  try {
+    return pathToFileURL(realpathSync(resolve(argv1))).href === import.meta.url;
+  } catch {
+    return false;
+  }
+}
+
+if (isDirectCliRun()) {
+  runAaaCli(process.argv.slice(2))
+    .then((code) => {
+      if (code !== 0) process.exit(code);
+    })
+    .catch((err: unknown) => {
+      process.stderr.write(`${redactSecrets(err instanceof Error ? err.message : String(err))}\n`);
+      process.exit(1);
+    });
+}

@@ -175,6 +175,150 @@ describe('Full Server API, Auth, Sync, Analytics & Security Boundaries', () => {
       expect(csvRes.statusCode).toBe(200);
       expect(csvRes.body).toContain('example-org/example-repo-a');
 
+      const jsonExport = await ctx.app.inject({
+        method: 'GET',
+        url: '/api/v1/export.json',
+        headers: { cookie: cookieHeader },
+      });
+      expect(jsonExport.statusCode).toBe(200);
+      expect(jsonExport.json<{ passiveComplianceBundle: boolean }>().passiveComplianceBundle).toBe(true);
+
+      // Saved views CRUD & sync runs history & digest regeneration
+      const saveViewRes = await ctx.app.inject({
+        method: 'POST',
+        url: '/api/v1/views',
+        headers: { cookie: cookieHeader, 'x-csrf-token': loginJson.csrfToken },
+        payload: { name: 'Red Services', query: { tier: 'red', category: 'service' } },
+      });
+      expect(saveViewRes.statusCode).toBe(201);
+      const savedView = saveViewRes.json<{ id: number }>();
+
+      const listViewsRes = await ctx.app.inject({
+        method: 'GET',
+        url: '/api/v1/views',
+        headers: { cookie: cookieHeader },
+      });
+      expect(listViewsRes.statusCode).toBe(200);
+      expect(listViewsRes.json<{ views: Array<{ id: number }> }>().views.length).toBeGreaterThanOrEqual(1);
+
+      const delViewRes = await ctx.app.inject({
+        method: 'DELETE',
+        url: `/api/v1/views/${savedView.id}`,
+        headers: { cookie: cookieHeader, 'x-csrf-token': loginJson.csrfToken },
+      });
+      expect(delViewRes.statusCode).toBe(200);
+
+      const syncRunsRes = await ctx.app.inject({
+        method: 'GET',
+        url: '/api/v1/sync/runs',
+        headers: { cookie: cookieHeader },
+      });
+      expect(syncRunsRes.statusCode).toBe(200);
+
+      const genDigestRes = await ctx.app.inject({
+        method: 'POST',
+        url: '/api/v1/analytics/digest/generate',
+        headers: { cookie: cookieHeader, 'x-csrf-token': loginJson.csrfToken },
+        payload: {},
+      });
+      expect(genDigestRes.statusCode).toBe(200);
+
+      // Policy dry-run & publish (valid + error cases)
+      const validRulesYaml = `schema_version: "1.0"
+name: Custom Strict Catalog
+description: Tightened standards test catalog
+rules:
+  - rule_id: CORE-01
+    pillar: docs
+    severity: high
+    weight: 20
+    layer: Documentation
+    title: README present
+    description: Repository must contain non-empty README documentation
+    remediation_hint: Add README.md
+    remediation_command: touch README.md
+`;
+      const dryRunOk = await ctx.app.inject({
+        method: 'POST',
+        url: '/api/v1/standards/dry-run',
+        headers: { cookie: cookieHeader, 'x-csrf-token': loginJson.csrfToken },
+        payload: { versionLabel: 'v1.1-draft', rulesYaml: validRulesYaml },
+      });
+      expect(dryRunOk.statusCode).toBe(200);
+      expect(dryRunOk.json<{ whatIfDiff: unknown[] }>().whatIfDiff.length).toBe(25);
+
+      const dryRunBad = await ctx.app.inject({
+        method: 'POST',
+        url: '/api/v1/standards/dry-run',
+        headers: { cookie: cookieHeader, 'x-csrf-token': loginJson.csrfToken },
+        payload: { versionLabel: 'bad', rulesYaml: 'not: [valid: {catalog: here' },
+      });
+      expect(dryRunBad.statusCode).toBe(400);
+
+      const publishOk = await ctx.app.inject({
+        method: 'POST',
+        url: '/api/v1/standards/publish',
+        headers: { cookie: cookieHeader, 'x-csrf-token': loginJson.csrfToken },
+        payload: { versionLabel: 'v1.1-test', rulesYaml: validRulesYaml },
+      });
+      expect(publishOk.statusCode).toBe(200);
+      expect(publishOk.json<{ versionLabel: string }>().versionLabel).toBe('v1.1-test');
+
+      // Alert channels creation, SSRF validation, listing & cooldown dedupe
+      const badAlertUrl = await ctx.app.inject({
+        method: 'POST',
+        url: '/api/v1/alerts/channels',
+        headers: { cookie: cookieHeader, 'x-csrf-token': loginJson.csrfToken },
+        payload: {
+          name: 'Bad HTTP Channel',
+          channelType: 'webhook',
+          endpointUrl: 'http://hooks.example.com/alert',
+        },
+      });
+      expect(badAlertUrl.statusCode).toBe(400);
+
+      const okAlertCh = await ctx.app.inject({
+        method: 'POST',
+        url: '/api/v1/alerts/channels',
+        headers: { cookie: cookieHeader, 'x-csrf-token': loginJson.csrfToken },
+        payload: {
+          name: 'Ops Webhook',
+          channelType: 'webhook',
+          endpointUrl: 'https://hooks.example.com/aaa-alerts-secret-path',
+          minSeverity: 'high',
+          cooldownMinutes: 60,
+        },
+      });
+      expect(okAlertCh.statusCode).toBe(201);
+      const alertChannel = okAlertCh.json<{ id: number; endpointUrlMasked: string }>();
+      expect(alertChannel.endpointUrlMasked).not.toContain('secret-path');
+
+      const alertTest1 = await ctx.app.inject({
+        method: 'POST',
+        url: '/api/v1/alerts/test',
+        headers: { cookie: cookieHeader, 'x-csrf-token': loginJson.csrfToken },
+        payload: { channelId: alertChannel.id, dedupeKey: 'alert-dedupe-1' },
+      });
+      expect(alertTest1.statusCode).toBe(200);
+      expect(alertTest1.json<{ status: string }>().status).toBe('sent');
+
+      const alertTest2 = await ctx.app.inject({
+        method: 'POST',
+        url: '/api/v1/alerts/test',
+        headers: { cookie: cookieHeader, 'x-csrf-token': loginJson.csrfToken },
+        payload: { channelId: alertChannel.id, dedupeKey: 'alert-dedupe-1' },
+      });
+      expect(alertTest2.statusCode).toBe(200);
+      expect(alertTest2.json<{ status: string }>().status).toBe('suppressed');
+
+      const alertsList = await ctx.app.inject({
+        method: 'GET',
+        url: '/api/v1/alerts',
+        headers: { cookie: cookieHeader },
+      });
+      expect(alertsList.statusCode).toBe(200);
+      expect(alertsList.json<{ channels: unknown[] }>().channels.length).toBe(1);
+
       // Snapshot import V1 & worktree parity via scoped bearer token
       const snapImportRes = await ctx.app.inject({
         method: 'POST',
@@ -264,6 +408,9 @@ describe('Full Server API, Auth, Sync, Analytics & Security Boundaries', () => {
       expect(wh2.json<{ deduplicated: boolean }>().deduplicated).toBe(true);
 
       // Metrics bearer check & Read-only MCP tool execution
+      const metricsUnauth = await ctx.app.inject({ method: 'GET', url: '/metrics' });
+      expect(metricsUnauth.statusCode).toBe(401);
+
       const metricsRes = await ctx.app.inject({
         method: 'GET',
         url: '/metrics',
@@ -272,14 +419,122 @@ describe('Full Server API, Auth, Sync, Analytics & Security Boundaries', () => {
       expect(metricsRes.statusCode).toBe(200);
       expect(metricsRes.body).toContain('aaa_portfolio_mean_score');
 
+      const worktreeRes = await ctx.app.inject({
+        method: 'POST',
+        url: '/api/v1/worktree/report',
+        headers: { authorization: `Bearer ${importSecret}` },
+        payload: {
+          repoSlug: 'example-org/example-repo-a',
+          currentBranch: 'main',
+          aheadCount: 0,
+          behindCount: 0,
+          dirtyFileCount: 0,
+          lastCommitSha: 'abcdef1234',
+          timestamp: new Date().toISOString(),
+        },
+      });
+      expect(worktreeRes.statusCode).toBe(200);
+
+      const mcpUnauth = await ctx.app.inject({
+        method: 'POST',
+        url: '/mcp',
+        payload: { jsonrpc: '2.0', id: 0, method: 'initialize' },
+      });
+      expect(mcpUnauth.statusCode).toBe(401);
+
+      const mcpInit = await ctx.app.inject({
+        method: 'POST',
+        url: '/mcp',
+        headers: { authorization: `Bearer ${mcpSecret}` },
+        payload: { jsonrpc: '2.0', id: 1, method: 'initialize' },
+      });
+      expect(mcpInit.statusCode).toBe(200);
+      expect(mcpInit.json<{ result: { serverInfo: { name: string } } }>().result.serverInfo.name).toBe(
+        'aaa-standards-readonly-mcp',
+      );
+
       const mcpList = await ctx.app.inject({
         method: 'POST',
         url: '/mcp',
         headers: { authorization: `Bearer ${mcpSecret}` },
-        payload: { jsonrpc: '2.0', id: 1, method: 'tools/list' },
+        payload: { jsonrpc: '2.0', id: 2, method: 'tools/list' },
       });
       expect(mcpList.statusCode).toBe(200);
       expect(mcpList.body).toContain('aaa_get_portfolio_summary');
+
+      for (const toolCall of [
+        { name: 'aaa_get_portfolio_summary', arguments: {} },
+        { name: 'aaa_get_repo_compliance', arguments: { slug: 'example-org/example-repo-a' } },
+        { name: 'aaa_list_remediations', arguments: { slug: 'example-org/example-repo-a' } },
+        { name: 'aaa_list_remediations', arguments: {} },
+        { name: 'aaa_explain_rule', arguments: { ruleId: 'DOC-001' } },
+      ]) {
+        const res = await ctx.app.inject({
+          method: 'POST',
+          url: '/mcp',
+          headers: { authorization: `Bearer ${mcpSecret}` },
+          payload: { jsonrpc: '2.0', id: 3, method: 'tools/call', params: toolCall },
+        });
+        expect(res.statusCode).toBe(200);
+        expect(res.json<{ result?: { content: unknown[] } }>().result?.content.length).toBeGreaterThanOrEqual(1);
+      }
+
+      const mcpUnknownSlug = await ctx.app.inject({
+        method: 'POST',
+        url: '/mcp',
+        headers: { authorization: `Bearer ${mcpSecret}` },
+        payload: {
+          jsonrpc: '2.0',
+          id: 4,
+          method: 'tools/call',
+          params: { name: 'aaa_get_repo_compliance', arguments: { slug: 'example-org/does-not-exist' } },
+        },
+      });
+      expect(mcpUnknownSlug.json<{ error: { code: number } }>().error.code).toBe(-32602);
+
+      const mcpUnknownRule = await ctx.app.inject({
+        method: 'POST',
+        url: '/mcp',
+        headers: { authorization: `Bearer ${mcpSecret}` },
+        payload: {
+          jsonrpc: '2.0',
+          id: 5,
+          method: 'tools/call',
+          params: { name: 'aaa_explain_rule', arguments: { ruleId: 'UNKNOWN-999' } },
+        },
+      });
+      expect(mcpUnknownRule.json<{ error: { code: number } }>().error.code).toBe(-32602);
+
+      const mcpWriteBlocked = await ctx.app.inject({
+        method: 'POST',
+        url: '/mcp',
+        headers: { authorization: `Bearer ${mcpSecret}` },
+        payload: { jsonrpc: '2.0', id: 6, method: 'issues/create' },
+      });
+      expect(mcpWriteBlocked.json<{ error: { code: number } }>().error.code).toBe(-32601);
+
+      const mcpInvalidRpc = await ctx.app.inject({
+        method: 'POST',
+        url: '/mcp',
+        headers: { authorization: `Bearer ${mcpSecret}` },
+        payload: { invalid: true },
+      });
+      expect(mcpInvalidRpc.json<{ error: { code: number } }>().error.code).toBe(-32600);
+
+      const sessionRes = await ctx.app.inject({
+        method: 'GET',
+        url: '/api/v1/auth/session',
+        headers: { cookie: cookieHeader },
+      });
+      expect(sessionRes.statusCode).toBe(200);
+      expect(sessionRes.json<{ authenticated: boolean }>().authenticated).toBe(true);
+
+      const logoutRes = await ctx.app.inject({
+        method: 'POST',
+        url: '/api/v1/auth/logout',
+        headers: { cookie: cookieHeader, 'x-csrf-token': loginJson.csrfToken },
+      });
+      expect(logoutRes.statusCode).toBe(200);
 
       // Overdue waiver expiration reopens finding cleanly
       ctx.db

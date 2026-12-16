@@ -1,20 +1,43 @@
+import { EventEmitter } from 'node:events';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { FastifyReply } from 'fastify';
 import { describe, expect, it } from 'vitest';
 import { zipSync, strToU8 } from 'fflate';
-import { generateSyntheticPortfolio, loadDefaultStandardsCatalog, redactSecrets } from '@aaa/schema';
+import {
+  generateSyntheticPortfolio,
+  loadDefaultStandardsCatalog,
+  redactSecrets,
+  redactUnknown,
+  toFormulaSafeCsv,
+} from '@aaa/schema';
+import { collectBackupStatus } from '../../src/analytics/backupStatusCollector.js';
 import {
   hashPasswordArgon2id,
   hashPasswordScrypt,
   verifyPasswordHash,
 } from '../../src/auth/password.js';
 import { LoginRateLimiter } from '../../src/auth/session.js';
+import { loadAppEnv } from '../../src/config/env.js';
+import { TargetRegistry } from '../../src/config/targets.js';
+import { openSqliteDatabase } from '../../src/db/client.js';
+import { runMigrations } from '../../src/db/migrate.js';
 import { evaluateRepoCompliance } from '../../src/eval/engine.js';
+import { SseHub } from '../../src/events/sse.js';
 import { assertAllowedOutboundUrl } from '../../src/github/allowlist.js';
 import { auditGithubTokenScopes } from '../../src/github/auth.js';
+import { GithubReadOnlyClient } from '../../src/github/client.js';
 import { auditWorkflowYamlContent, computeFlakeAndDurationStats } from '../../src/github/collectors/ci.js';
 import { inspectAgentConfigContent } from '../../src/github/collectors/deployment.js';
 import { verifyFeaturesAndTestResultsMarkdown } from '../../src/github/collectors/docs.js';
-import { parseCycloneDxComponents, parseSarifFindings } from '../../src/github/collectors/security.js';
+import { collectProjectV2AndRoadmap } from '../../src/github/collectors/projectv2.js';
+import {
+  collectSecurityAdvisories,
+  parseCycloneDxComponents,
+  parseSarifFindings,
+} from '../../src/github/collectors/security.js';
 import { parseXlsxLiteralRows } from '../../src/imports/legacyParser.js';
+import { measureRuntimeSelfTelemetry } from '../../src/telemetry/runtime.js';
 
 describe('Compliance Evaluator & Security Primitives', () => {
   it('evaluates N/A rules, waivers, insufficient_scope, and stage classification accurately', () => {
@@ -210,5 +233,228 @@ describe('Compliance Evaluator & Security Primitives', () => {
       }),
     );
     expect(() => parseXlsxLiteralRows(macroXlsx)).toThrow(/Macro-enabled/);
+
+    // Verify redaction of nested objects & formula-safe CSV quoting
+    const redactedObj = redactUnknown({
+      password: 'plain-password',
+      nested: ['https://user:pass@example.com/path', { apiKey: 'xyz', ok: true, count: 42 }],
+    }) as Record<string, unknown>;
+    expect(redactedObj['password']).toBe('[REDACTED]');
+    const nestedArr = redactedObj['nested'] as unknown[];
+    expect(String(nestedArr[0])).toContain('https://[REDACTED]@example.com');
+    expect((nestedArr[1] as Record<string, unknown>)['apiKey']).toBe('[REDACTED]');
+
+    const safeCsv = toFormulaSafeCsv(['=SUM(A1)', 'Notes'], [['+cmd|calc', 'ghp_synthetic1234567890abcd']]);
+    expect(safeCsv).toContain("\"'=SUM(A1)\"");
+    expect(safeCsv).toContain("\"'+cmd|calc\"");
+    expect(safeCsv).toContain('[REDACTED:GITHUB_PAT]');
+  });
+
+  it('collects Dependabot security advisories and ProjectV2/roadmap signals safely and handles 403 scope limits', async () => {
+    const db = openSqliteDatabase({ dbPath: ':memory:' });
+    runMigrations(db);
+
+    const mockFetch: typeof fetch = (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      const method = (init?.method ?? 'GET').toUpperCase();
+      if (url.includes('/repos/example-org/secure-app/dependabot/alerts')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify([
+              {
+                number: 11,
+                created_at: '2025-01-01T00:00:00Z',
+                html_url: 'https://github.com/example-org/secure-app/security/dependabot/11',
+                dependency: { package: { name: 'lodash', ecosystem: 'npm' } },
+                security_advisory: { severity: 'critical', cve_id: 'CVE-2025-0001' },
+                security_vulnerability: {
+                  vulnerable_version_range: '< 4.17.21',
+                  first_patched_version: { identifier: '4.17.21' },
+                },
+              },
+              {
+                number: 12,
+                created_at: new Date().toISOString(),
+                dependency: { package: { name: 'yaml', ecosystem: 'npm' } },
+                security_advisory: { severity: 'low', ghsa_id: 'GHSA-1234-5678' },
+              },
+            ]),
+            {
+              status: 200,
+              headers: {
+                'content-type': 'application/json',
+                'x-ratelimit-remaining': '4800',
+                'x-oauth-scopes': 'read:org, read:project',
+              },
+            },
+          ),
+        );
+      }
+      if (url.includes('/repos/example-org/forbidden-app/dependabot/alerts')) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ message: 'Resource not accessible by integration' }), {
+            status: 403,
+            headers: { 'content-type': 'application/json', 'x-ratelimit-remaining': '4799' },
+          }),
+        );
+      }
+      if (url.includes('/repos/example-org/secure-app/issues?state=open')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify([
+              { number: 1, title: '[CORE-01] Missing labels', labels: [] },
+              { number: 2, title: '[FEAT-02] Labeled', labels: [{ name: 'feature' }] },
+              { number: 3, title: '[CORE-02] PR ignored', pull_request: {}, labels: [] },
+            ]),
+            { status: 200, headers: { 'content-type': 'application/json', 'x-ratelimit-remaining': '4798' } },
+          ),
+        );
+      }
+      if (url.includes('/repos/example-org/secure-app/issues?state=closed')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify([
+              { number: 4, title: '[S1-01] Stage one closed' },
+              { number: 5, title: '[S2-01] Stage two closed' },
+            ]),
+            { status: 200, headers: { 'content-type': 'application/json', 'x-ratelimit-remaining': '4797' } },
+          ),
+        );
+      }
+      if (method === 'POST' && url.endsWith('/graphql')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              data: {
+                user: {
+                  projectV2: {
+                    title: 'Portfolio Roadmap',
+                    items: {
+                      pageInfo: { hasNextPage: false, endCursor: null },
+                      nodes: [
+                        {
+                          id: 'PVTI_1',
+                          content: { title: '[CORE-01] Setup' },
+                          fieldValues: {
+                            nodes: [
+                              { name: 'In Progress', field: { name: 'Status' } },
+                              { name: 'P1', field: { name: 'Priority' } },
+                            ],
+                          },
+                        },
+                      ],
+                    },
+                  },
+                },
+              },
+            }),
+            { status: 200, headers: { 'content-type': 'application/json', 'x-ratelimit-remaining': '4796' } },
+          ),
+        );
+      }
+      return Promise.resolve(
+        new Response('{}', { status: 404, headers: { 'x-ratelimit-remaining': '4795' } }),
+      );
+    };
+
+    const client = new GithubReadOnlyClient({
+      db,
+      baseUrl: 'https://api.github.com',
+      allowedHosts: ['api.github.com'],
+      token: 'ghp_syntheticreadonlytoken1234',
+      fetchImpl: mockFetch,
+    });
+
+    db.prepare(
+      `INSERT INTO repositories (slug, display_name, visibility, repo_category, default_branch, expected_hosting)
+       VALUES ('example-org/secure-app', 'secure-app', 'public', 'service', 'main', 'hetzner'),
+              ('example-org/forbidden-app', 'forbidden-app', 'public', 'service', 'main', 'hetzner')`,
+    ).run();
+
+    const secOk = await collectSecurityAdvisories(client, 1, 'example-org/secure-app');
+    expect(secOk.scopeStatus).toBe('ok');
+    expect(secOk.critical).toBe(1);
+    expect(secOk.low).toBe(1);
+    expect(secOk.advisories[0]?.slaOverdue).toBe(true);
+
+    const sec403 = await collectSecurityAdvisories(client, 2, 'example-org/forbidden-app');
+    expect(sec403.scopeStatus).toBe('insufficient_scope');
+
+    const proj = await collectProjectV2AndRoadmap(client, 1, 'example-org/secure-app', 'example-org', 46);
+    expect(proj.unlabeledRoadmapIssues).toBe(1);
+    expect(proj.roadmapStagesCompleted).toBe(2);
+    expect(proj.projectItems[0]?.statusField).toBe('In Progress');
+
+    const baseTmp = process.platform === 'win32' ? 'E:\\AI\\Temp' : '/tmp';
+    mkdirSync(baseTmp, { recursive: true });
+    const dir = mkdtempSync(join(baseTmp, 'aaa-targets-yaml-'));
+    try {
+      const yamlTargetsPath = join(dir, 'targets.yaml');
+      writeFileSync(
+        yamlTargetsPath,
+        `version: "1.0"\nrepositories:\n  - slug: example-org/yaml-svc\n    visibility: public\n    category: service\n    expected_hosting: hetzner\n`,
+      );
+      const backupFile = join(dir, 'backup-status.json');
+      writeFileSync(
+        backupFile,
+        JSON.stringify({
+          lastBackupAt: new Date().toISOString(),
+          lastRestoreTestAt: new Date().toISOString(),
+          restoreDrillPassed: true,
+          litestreamLagSeconds: 5,
+          backupSizeBytes: 1024,
+          targetStorage: 'hetzner-storagebox',
+        }),
+      );
+      const dbFile = join(dir, 'metrics.sqlite');
+      const diskDb = openSqliteDatabase({ dbPath: dbFile });
+      runMigrations(diskDb);
+      const env = loadAppEnv({
+        NODE_ENV: 'test',
+        AAA_ENV: 'test',
+        AAA_TARGETS_PATH: yamlTargetsPath,
+        AAA_BACKUP_STATUS_PATH: backupFile,
+        AAA_DB_PATH: dbFile,
+      });
+      const reg = new TargetRegistry(env);
+      expect(reg.getTargets()[0]?.slug).toBe('example-org/yaml-svc');
+      expect(reg.reload().reloaded).toBe(true);
+
+      const backupOk = collectBackupStatus(env);
+      expect(backupOk.source).toBe('file');
+      expect(backupOk.restoreDrillPassed).toBe(true);
+      writeFileSync(backupFile, '{broken');
+      expect(collectBackupStatus(env).restoreDrillPassed).toBe(false);
+
+      const rt = measureRuntimeSelfTelemetry(diskDb, dbFile, 1);
+      expect(rt.sqliteDbBytes).toBeGreaterThan(0);
+      diskDb.close();
+
+      // SSE hub capacity, broadcast, and shutdown
+      const hub = new SseHub(1);
+      const written: string[] = [];
+      const emitter1 = Object.assign(new EventEmitter(), {
+        write: (chunk: string) => {
+          written.push(chunk);
+          return true;
+        },
+        end: () => undefined,
+      });
+      const emitter2 = Object.assign(new EventEmitter(), {
+        write: () => true,
+        end: () => undefined,
+      });
+      expect(hub.addClient({ raw: emitter1 } as unknown as FastifyReply)).toBe(true);
+      expect(hub.addClient({ raw: emitter2 } as unknown as FastifyReply)).toBe(false);
+      expect(hub.clientCount).toBe(1);
+      hub.broadcast('sync.completed', { status: 'completed' });
+      expect(written.join('')).toContain('event: sync.completed');
+      emitter1.emit('close');
+      expect(hub.clientCount).toBe(0);
+      hub.stop();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+      db.close();
+    }
   });
 });
