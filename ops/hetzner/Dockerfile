@@ -7,7 +7,7 @@ COPY packages/cli/package.json ./packages/cli/
 COPY apps/server/package.json ./apps/server/
 COPY apps/web/package.json ./apps/web/
 
-RUN npm ci
+RUN npm ci --ignore-scripts
 
 COPY tsconfig.base.json tsconfig.json ./
 COPY packages ./packages
