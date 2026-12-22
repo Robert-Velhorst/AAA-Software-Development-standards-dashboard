@@ -1024,7 +1024,6 @@ def update_python(
             _write_text(p, "".join(new_lines))
 
     # pyproject.toml (line-preserving replacement of quoted PEP 508 strings)
-    py_deps_changed = False
     quoted_req_re = re.compile(r'^(\s*)(["\'])([^"\']+)(["\'])(,?\s*(?:#.*)?)$')
     for p in sorted(repo_root.rglob("pyproject.toml")):
         if should_ignore_path(p, repo_root):
