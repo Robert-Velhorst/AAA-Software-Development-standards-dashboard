@@ -15,7 +15,6 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
-import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
@@ -200,6 +199,51 @@ class ChangeRecord:
     note: str = ""
 
 
+def _parse_iso_utc(ts: str) -> datetime.datetime | None:
+    """Parse an ISO-8601 timestamp string into a UTC-aware datetime."""
+    if not ts or not isinstance(ts, str):
+        return None
+    s = ts.strip()
+    if not s:
+        return None
+    if s.endswith("Z"):
+        s = s[:-1] + "+00:00"
+    try:
+        dt = datetime.datetime.fromisoformat(s)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=datetime.timezone.utc)
+    return dt.astimezone(datetime.timezone.utc)
+
+
+def _read_pnpm_min_release_age_minutes(pkg_dir: Path, repo_root: Path) -> int:
+    """Read pnpm minimumReleaseAge (in minutes) from pnpm-workspace.yaml if applicable."""
+    if (pkg_dir / "package-lock.json").exists() and not (pkg_dir / "pnpm-lock.yaml").exists():
+        return 0
+    try:
+        cur = pkg_dir.resolve()
+        root = repo_root.resolve()
+    except OSError:
+        cur = pkg_dir
+        root = repo_root
+    while True:
+        ws_file = cur / "pnpm-workspace.yaml"
+        if ws_file.is_file():
+            try:
+                text = ws_file.read_text(encoding="utf-8")
+            except OSError:
+                return 0
+            m = re.search(r"(?m)^\s*minimumReleaseAge\s*:\s*(\d+)\s*(?:#.*)?$", text)
+            if m:
+                return max(0, int(m.group(1)))
+            return 0
+        if cur == root or cur.parent == cur:
+            break
+        cur = cur.parent
+    return 0
+
+
 class RegistryClient:
     """HTTP client using Python stdlib urllib with per-run memoization."""
 
@@ -321,22 +365,71 @@ class RegistryClient:
             raise RuntimeError(f"Non-stable Gradle version returned: {ver}")
         return ver
 
-    def latest_npm_package(self, package: str) -> str | None:
+    def latest_npm_package(
+        self, package: str, min_release_age_minutes: int = 0
+    ) -> str | None:
         encoded = urllib.parse.quote(package, safe="@/")
         data = self.get_json(f"https://registry.npmjs.org/{encoded}")
         dist_tags = data.get("dist-tags") or {}
         latest = str(dist_tags.get("latest", ""))
+        times = data.get("time") if isinstance(data.get("time"), dict) else {}
+        cutoff: datetime.datetime | None = None
+        if min_release_age_minutes > 0:
+            cutoff = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(
+                minutes=min_release_age_minutes
+            )
+
+        def _meets_age(ver: str) -> bool:
+            if cutoff is None:
+                return True
+            pub_dt = _parse_iso_utc(str(times.get(ver, "")))
+            return pub_dt is not None and pub_dt <= cutoff
+
+        latest_vt: tuple[int, ...] | None = None
         if re.fullmatch(r"\d+\.\d+\.\d+", latest) and is_stable_version(latest):
-            return latest
-        # Fallback: scan versions if dist-tags.latest was a prerelease
+            latest_vt = parse_version_tuple(latest)
+            if _meets_age(latest):
+                return latest
+        # Fallback: scan versions if dist-tags.latest was a prerelease or newer than minimumReleaseAge
         versions = data.get("versions") or {}
         best: tuple[tuple[int, ...], str] | None = None
         for ver in versions:
             if re.fullmatch(r"\d+\.\d+\.\d+", ver) and is_stable_version(ver):
                 vt = parse_version_tuple(ver)
-                if vt and (best is None or vt > best[0]):
+                if not vt:
+                    continue
+                if latest_vt is not None and vt > latest_vt:
+                    continue
+                if not _meets_age(ver):
+                    continue
+                if best is None or vt > best[0]:
                     best = (vt, ver)
         return best[1] if best else None
+
+    def npm_exact_peer_deps(self, package: str, version: str) -> dict[str, str]:
+        """Return exact-version non-optional peerDependencies for package@version."""
+        encoded = urllib.parse.quote(package, safe="@/")
+        data = self.get_json(f"https://registry.npmjs.org/{encoded}")
+        ver_meta = (data.get("versions") or {}).get(version)
+        if not isinstance(ver_meta, dict):
+            return {}
+        peers = ver_meta.get("peerDependencies")
+        if not isinstance(peers, dict):
+            return {}
+        peer_meta = ver_meta.get("peerDependenciesMeta")
+        if not isinstance(peer_meta, dict):
+            peer_meta = {}
+        exact: dict[str, str] = {}
+        for peer_name, peer_spec in peers.items():
+            if not isinstance(peer_spec, str):
+                continue
+            meta_entry = peer_meta.get(peer_name)
+            if isinstance(meta_entry, dict) and meta_entry.get("optional") is True:
+                continue
+            m = re.fullmatch(r"=?\s*v?(\d+\.\d+\.\d+)", peer_spec.strip())
+            if m:
+                exact[peer_name] = m.group(1)
+        return exact
 
     def latest_pypi_package(self, package: str) -> str | None:
         norm = re.sub(r"[-_.]+", "-", package).lower()
@@ -383,10 +476,12 @@ class RegistryClient:
         group_path = group.replace(".", "/")
         url = f"https://repo1.maven.org/maven2/{group_path}/{artifact}/maven-metadata.xml"
         xml_text = self.get_text(url)
-        root = ET.fromstring(xml_text)
+        if "<!DOCTYPE" in xml_text.upper() or "<!ENTITY" in xml_text.upper():
+            raise ValueError(f"Unsafe XML declaration/entity in Maven metadata: {url}")
+        versions_match = re.search(r"<versions>([\s\S]*?)</versions>", xml_text)
+        versions_block = versions_match.group(1) if versions_match else xml_text
         best: tuple[tuple[int, ...], str] | None = None
-        for elem in root.findall("./versioning/versions/version"):
-            ver = (elem.text or "").strip()
+        for ver in re.findall(r"<version>\s*([^<\s]+)\s*</version>", versions_block):
             if STRICT_SEMVER_RE.match(ver) and is_stable_version(ver):
                 vt = parse_version_tuple(ver)
                 if vt and (best is None or vt > best[0]):
@@ -419,12 +514,11 @@ class RegistryClient:
             if rel.get("draft") or rel.get("prerelease"):
                 continue
             tag = str(rel.get("tag_name", ""))
+            if not re.fullmatch(r"^v?\d+(?:\.\d+)*$", tag):
+                continue
             if not is_stable_version(tag):
                 continue
             vt = parse_version_tuple(tag)
-            if vt is None:
-                m = re.search(r"v?(\d+(?:\.\d+)*)", tag)
-                vt = parse_version_tuple(m.group(1)) if m else None
             if vt is None:
                 continue
             if best is None or vt > best[0]:
@@ -463,37 +557,69 @@ class RegistryClient:
         if repo.count("/") > 1:
             # Non-DockerHub registry (e.g. ghcr.io/...); skip safely
             return None
-        m = re.match(r"^(\d+(?:\.\d+)*)(-[A-Za-z0-9._-]+)?$", current_tag)
+        tag_re = re.compile(r"^(v?\d+(?:\.\d+)*)(-[A-Za-z0-9._-]+)?$")
+        m = tag_re.match(current_tag)
         if not m:
             return None
         cur_ver = m.group(1)
+        has_v = cur_ver.startswith("v")
+        cur_num = cur_ver[1:] if has_v else cur_ver
         suffix = m.group(2) or ""
-        cur_parts = len(cur_ver.split("."))
+        cur_parts = len(cur_num.split("."))
         cap_tuple = parse_version_tuple(max_version) if max_version else None
+
+        alpine_re = re.compile(r"^(.*-alpine)(\d+\.\d+)(.*)$")
+        am = alpine_re.match(suffix)
+        cur_alpine_prefix = am.group(1) if am else None
+        cur_alpine_ver = parse_version_tuple(am.group(2)) if am else None
+        cur_alpine_tail = am.group(3) if am else None
 
         url = (
             f"https://hub.docker.com/v2/repositories/{repo}/tags"
             f"?page_size=100"
         )
-        if suffix:
+        if am and cur_alpine_prefix:
+            url += f"&name={urllib.parse.quote(cur_alpine_prefix.lstrip('-'))}"
+        elif suffix:
             url += f"&name={urllib.parse.quote(suffix.lstrip('-'))}"
         data = self.get_json(url)
         results = data.get("results") or []
 
-        best: tuple[tuple[int, ...], str, str | None] | None = None
+        best: tuple[tuple[tuple[int, ...], tuple[int, ...]], str, str | None] | None = None
         for entry in results:
             name = str(entry.get("name", ""))
             if not is_stable_version(name):
                 continue
-            tm = re.match(r"^(\d+(?:\.\d+)*)(-[A-Za-z0-9._-]+)?$", name)
+            tm = tag_re.match(name)
             if not tm:
                 continue
             cand_ver, cand_suffix = tm.group(1), (tm.group(2) or "")
-            if cand_suffix != suffix:
+            cand_has_v = cand_ver.startswith("v")
+            if cand_has_v != has_v:
                 continue
-            if len(cand_ver.split(".")) != cur_parts:
+            cand_num = cand_ver[1:] if cand_has_v else cand_ver
+            if len(cand_num.split(".")) != cur_parts:
                 continue
-            vt = parse_version_tuple(cand_ver)
+            cand_alpine_ver: tuple[int, ...] = ()
+            if am is not None:
+                cm = alpine_re.match(cand_suffix)
+                if (
+                    not cm
+                    or cm.group(1) != cur_alpine_prefix
+                    or cm.group(3) != cur_alpine_tail
+                ):
+                    continue
+                parsed_alpine = parse_version_tuple(cm.group(2))
+                if (
+                    parsed_alpine is None
+                    or cur_alpine_ver is None
+                    or parsed_alpine < cur_alpine_ver
+                ):
+                    continue
+                cand_alpine_ver = parsed_alpine
+            elif cand_suffix != suffix:
+                continue
+            vt = parse_version_tuple(cand_num)
             if vt is None:
                 continue
             if cap_tuple is not None and vt > cap_tuple:
@@ -505,8 +631,9 @@ class RegistryClient:
                     if img.get("digest"):
                         digest = img["digest"]
                         break
-            if best is None or vt > best[0]:
-                best = (vt, name, digest)
+            rank = (vt, cand_alpine_ver)
+            if best is None or rank > best[0]:
+                best = (rank, name, digest)
         if best is None:
             return None
         return (best[1], best[2])
@@ -661,35 +788,82 @@ def update_node(
                     errors.append(f"npm lookup failed for {tool_name}: {exc}")
 
         # dependencies / devDependencies / optionalDependencies
+        min_release_age = _read_pnpm_min_release_age_minutes(p.parent, repo_root)
         deps_changed = False
+        dep_entries: list[tuple[str, dict[str, Any], str, str, str, bool]] = []
+        current_vers: dict[str, str] = {}
+        effective_vers: dict[str, str] = {}
         for section in ("dependencies", "devDependencies", "optionalDependencies"):
             sec_obj = data.get(section)
             if not isinstance(sec_obj, dict):
                 continue
             for dep_name, cur_spec in list(sec_obj.items()):
-                if (
-                    not isinstance(cur_spec, str)
-                    or pol.should_skip(dep_name)
-                    or _parse_npm_spec(cur_spec) is None
-                ):
+                if not isinstance(cur_spec, str):
                     continue
+                parsed = _parse_npm_spec(cur_spec)
+                if parsed is None:
+                    continue
+                _, cur_ver = parsed
+                skipped = pol.should_skip(dep_name)
+                dep_entries.append((section, sec_obj, dep_name, cur_spec, cur_ver, skipped))
+                current_vers[dep_name] = cur_ver
+                effective_vers[dep_name] = cur_ver
+
+        for _section, _sec_obj, dep_name, _cur_spec, cur_ver, skipped in dep_entries:
+            if skipped:
+                continue
+            try:
+                latest_dep = client.latest_npm_package(
+                    dep_name, min_release_age_minutes=min_release_age
+                )
+            except Exception as exc:
+                errors.append(f"npm lookup failed for {dep_name}: {exc}")
+                continue
+            if not latest_dep:
+                continue
+            cmp = compare_versions(cur_ver, latest_dep)
+            if cmp is not None and cmp < 0:
+                effective_vers[dep_name] = latest_dep
+
+        # Keep exact-version peerDependencies in lockstep (e.g., staggered monorepo publishes)
+        for _ in range(len(effective_vers) + 1):
+            clamped = False
+            for dep_name, dep_ver in list(effective_vers.items()):
                 try:
-                    latest_dep = client.latest_npm_package(dep_name)
-                except Exception as exc:
-                    errors.append(f"npm lookup failed for {dep_name}: {exc}")
+                    exact_peers = client.npm_exact_peer_deps(dep_name, dep_ver)
+                except Exception:
                     continue
-                if not latest_dep:
-                    continue
-                new_spec = _upgrade_npm_spec(cur_spec, latest_dep)
-                if new_spec:
-                    sec_obj[dep_name] = new_spec
-                    modified = True
-                    deps_changed = True
-                    changes.append(
-                        ChangeRecord(
-                            "node", rel, f"{section}.{dep_name}", cur_spec, new_spec, apply
-                        )
+                for peer_name, req_ver in exact_peers.items():
+                    if peer_name not in effective_vers:
+                        continue
+                    cmp_eff = compare_versions(req_ver, effective_vers[peer_name])
+                    if cmp_eff is not None and cmp_eff < 0:
+                        cur_peer = current_vers.get(peer_name)
+                        if cur_peer:
+                            cmp_cur = compare_versions(req_ver, cur_peer)
+                            if cmp_cur is not None and cmp_cur < 0:
+                                continue
+                        effective_vers[peer_name] = req_ver
+                        clamped = True
+            if not clamped:
+                break
+
+        for section, sec_obj, dep_name, cur_spec, _cur_ver, skipped in dep_entries:
+            if skipped:
+                continue
+            target_ver = effective_vers.get(dep_name)
+            if not target_ver:
+                continue
+            new_spec = _upgrade_npm_spec(cur_spec, target_ver)
+            if new_spec:
+                sec_obj[dep_name] = new_spec
+                modified = True
+                deps_changed = True
+                changes.append(
+                    ChangeRecord(
+                        "node", rel, f"{section}.{dep_name}", cur_spec, new_spec, apply
                     )
+                )
 
         if modified and apply:
             indent = _detect_json_indent(raw)
@@ -1386,7 +1560,10 @@ def update_docker(
             new_ver_base = new_tag.split("-", 1)[0]
             cmp = compare_versions(cur_ver_base, new_ver_base)
             digest_changed = bool(cur_digest and new_digest and f"@{new_digest}" != cur_digest)
-            if (cmp is not None and cmp < 0) or (cmp == 0 and digest_changed):
+            suffix_changed = new_tag != cur_tag
+            if (cmp is not None and cmp < 0) or (
+                cmp == 0 and (digest_changed or (suffix_changed and (not cur_digest or bool(new_digest))))
+            ):
                 final_digest = f"@{new_digest}" if (cur_digest and new_digest) else cur_digest
                 new_lines.append(f"{prefix}{image}:{new_tag}{final_digest}{suffix}{eol}")
                 modified = True

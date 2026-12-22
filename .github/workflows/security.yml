@@ -27,7 +27,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: "22.24.0"
+          node-version: "26.15.1"
           cache: npm
 
       - name: Gitleaks secret scan
@@ -58,7 +58,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: "22.24.0"
+          node-version: "26.15.1"
 
       - name: Build synthetic OCI image for DAST
         run: docker build -t aaa-local:dast -f ops/hetzner/Dockerfile .
@@ -136,7 +136,7 @@ jobs:
 
           docker run -d --name aaa-dast-caddy --network aaa-dast -p 127.0.0.1:8088:8088 \
             -v /tmp/aaa-dast/Caddyfile.dast:/etc/caddy/Caddyfile:ro \
-            caddy:2.9.1-alpine caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+            caddy:2.11.9-alpine caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
 
           for _ in $(seq 1 40); do
             if curl -sf http://127.0.0.1:8088/healthz >/dev/null && curl -sf http://127.0.0.1:18089/healthz >/dev/null; then
