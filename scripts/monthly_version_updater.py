@@ -16,7 +16,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 try:
     import tomllib  # Python 3.11+
@@ -1086,7 +1086,6 @@ def update_python(
             new_req, latest = res
             new_lines.append(f"{indent}{q1}{new_req}{q2}{tail}{eol}")
             file_modified = True
-            py_deps_changed = True
             changes.append(
                 ChangeRecord("python", rel, f"{pkg}{extras}", f"{op}{cur_ver}", f"{op}{latest}", apply)
             )
